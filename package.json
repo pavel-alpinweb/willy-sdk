@@ -1,0 +1,16 @@
+{
+  "name": "willy-sdk",
+  "version": "0.1.0",
+  "description": "HTML5 Game Development SDK based on PixiJS, TypeScript and React.",
+  "private": true,
+  "type": "module",
+  "scripts": {},
+  "keywords": [
+    "gamedev",
+    "html5",
+    "pixijs",
+    "typescript",
+    "react",
+    "sdk"
+  ]
+}
