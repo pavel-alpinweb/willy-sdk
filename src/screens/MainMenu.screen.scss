@@ -1,0 +1,55 @@
+.main-menu {
+    position: relative;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 24px;
+    background-color: #121214;
+
+    &__language-button {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        min-width: 44px;
+        min-height: 44px;
+        padding: 8px 12px;
+        font-size: 14px;
+        font-weight: 600;
+        letter-spacing: 0.5px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+
+        &:hover {
+            background-color: #3f3f46;
+            border-color: rgba(255, 255, 255, 0.4);
+        }
+
+        &:active {
+            background-color: #18181b;
+        }
+
+        &:focus-visible {
+            outline: 2px solid #ffffff;
+            outline-offset: 2px;
+        }
+    }
+
+    &__title {
+        margin: 0;
+        font-size: 48px;
+        font-weight: 700;
+        color: #ffffff;
+        letter-spacing: -0.5px;
+    }
+
+    &__button {
+        min-width: 160px;
+        font-size: 18px;
+        font-weight: 600;
+        padding: 12px 28px;
+    }
+}

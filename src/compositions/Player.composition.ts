@@ -1,0 +1,120 @@
+import { Assets, Rectangle, type Texture } from 'pixi.js'
+import { PixiArmatureDisplay, PixiFactory } from 'pixi-dragonbones-runtime'
+
+export type PlayerAnimationState = 'idle'
+
+export interface PlayerAssets {
+    skeData: unknown
+    texData: unknown
+    texImage: Texture
+}
+
+export interface PlayerCreateOptions {
+    x?: number
+    y?: number
+    scale?: number
+    onPointerTap?: () => void
+}
+
+export interface PlayerInstance {
+    display: PixiArmatureDisplay
+    currentState: PlayerAnimationState | null
+    armatureName: string
+}
+
+const DRAGONBONES_DATA_NAME = 'Worker'
+const ARMATURE_NAME = 'Armature'
+
+const STATE_ANIMATION_MAP: Record<PlayerAnimationState, string> = {
+    idle: 'idle',
+}
+
+export const playerComposition = {
+    async preloadPlayerAssets(): Promise<PlayerAssets> {
+        const basePath = `${import.meta.env.BASE_URL}animations/worker/`
+
+        const [skeData, texData, texImage] = await Promise.all([
+            Assets.load<unknown>(`${basePath}Worker_ske.json`),
+            Assets.load<unknown>(`${basePath}Worker_tex.json`),
+            Assets.load<Texture>(`${basePath}Worker_tex.png`),
+        ])
+
+        return {
+            skeData,
+            texData,
+            texImage,
+        }
+    },
+
+    preparePlayerAnimation(assets: PlayerAssets): void {
+        const factory = PixiFactory.factory
+
+        if (!factory.getDragonBonesData(DRAGONBONES_DATA_NAME)) {
+            factory.parseDragonBonesData(assets.skeData)
+        }
+
+        if (!factory.getTextureAtlasData(DRAGONBONES_DATA_NAME)) {
+            factory.parseTextureAtlasData(assets.texData, assets.texImage)
+        }
+    },
+
+    createPlayer(options: PlayerCreateOptions = {}): PlayerInstance {
+        const factory = PixiFactory.factory
+        const display = factory.buildArmatureDisplay(ARMATURE_NAME, DRAGONBONES_DATA_NAME)
+
+        if (!display) {
+            throw new Error(`Failed to build DragonBones armature display for "${ARMATURE_NAME}".`)
+        }
+
+        const { x = 0, y = 0, scale = 1, onPointerTap } = options
+
+        display.x = x
+        display.y = y
+        display.scale.set(scale)
+
+        display.eventMode = 'static'
+        display.cursor = 'pointer'
+
+        // Хитбокс по AABB скелета: x: -68, y: -370, w: 233, h: 370
+        display.hitArea = new Rectangle(-70, -370, 240, 370)
+
+        if (onPointerTap) {
+            display.on('pointertap', onPointerTap)
+        }
+
+        const player: PlayerInstance = {
+            display,
+            currentState: null,
+            armatureName: ARMATURE_NAME,
+        }
+
+        return player
+    },
+
+    setAnimationState(player: PlayerInstance, nextState: PlayerAnimationState): void {
+        if (player.currentState === nextState) {
+            return
+        }
+
+        const animationName = STATE_ANIMATION_MAP[nextState]
+        if (!animationName) {
+            console.warn(`[PlayerComposition] Unknown animation state: "${nextState}"`)
+            return
+        }
+
+        // 0 = бесконечный цикл воспроизведения
+        player.display.animation.play(animationName, 0)
+        player.currentState = nextState
+    },
+
+    destroyPlayer(player: PlayerInstance): void {
+        player.display.removeAllListeners()
+
+        if (player.display.parent) {
+            player.display.parent.removeChild(player.display)
+        }
+
+        player.display.destroy({ children: true })
+        player.currentState = null
+    },
+}

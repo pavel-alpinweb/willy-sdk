@@ -1,0 +1,26 @@
+{
+  "main_title": {
+    "en": "Willy SDK",
+    "ru": "Вилли SDK"
+  },
+  "start_button": {
+    "en": "Play",
+    "ru": "Играть"
+  },
+  "back_to_menu": {
+    "en": "Back to Menu",
+    "ru": "Вернуться в меню"
+  },
+  "player_lives": {
+    "en": "Lives: {{lives}}",
+    "ru": "Жизни: {{lives}}"
+  },
+  "language_label": {
+    "en": "EN",
+    "ru": "RU"
+  },
+  "switch_language": {
+    "en": "Switch language",
+    "ru": "Переключить язык"
+  }
+}
