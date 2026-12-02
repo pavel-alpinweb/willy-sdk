@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next'
 import { useStore } from 'zustand'
 import { Application, type Ticker } from 'pixi.js'
 import { PixiFactory } from 'pixi-dragonbones-runtime'
-import { ROUTES } from '../router/routes'
-import { playerStore } from '../store/player.store'
+import { ROUTES } from '@/router/routes'
+import { playerStore } from '@/store/player.store'
 import {
     playerComposition,
     type PlayerInstance,

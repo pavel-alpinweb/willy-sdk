@@ -2,7 +2,9 @@ import i18n, {
     DEFAULT_LANGUAGE,
     SUPPORTED_LANGUAGES,
     type SupportedLanguage,
-} from '../localization/i18n'
+} from '@/localization/i18n'
+
+export type { SupportedLanguage }
 
 export type LocalizedContent = Partial<Record<SupportedLanguage, string>> | string | null | undefined
 

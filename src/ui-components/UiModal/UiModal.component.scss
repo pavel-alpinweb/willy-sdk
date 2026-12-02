@@ -1,0 +1,76 @@
+@use '../../styles/tokens' as t;
+@use '../../styles/breakpoints' as bp;
+@use '../../styles/mixins' as m;
+
+.willy-ui-modal {
+  position: absolute;
+  inset: 0;
+  z-index: t.$z-modal;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--willy-modal-padding, #{t.$space-4});
+  box-sizing: border-box;
+
+  // Функциональный матовый модальный backdrop с затемнением
+  background-color: rgba(26, 18, 15, 0.78);
+  user-select: none;
+  touch-action: none;
+
+  // Контейнер диалога
+  &__dialog {
+    position: relative;
+    max-width: var(--willy-modal-max-width, 100%);
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    outline: none;
+    user-select: auto;
+    touch-action: auto;
+  }
+
+  // Область скроллящегося контента со стилизованным стимпанк-скроллбаром
+  &__content {
+    width: 100%;
+    max-height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    box-sizing: border-box;
+    -webkit-overflow-scrolling: touch;
+
+    // Стандартные CSS Scrollbars (Firefox, свежие Chromium/Safari)
+    scrollbar-width: thin;
+    scrollbar-color: var(--willy-color-primary) var(--willy-color-surface-inset);
+
+    // Стилизация для WebKit / Chromium / Safari
+    &::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+
+      @include bp.breakpoint('small') {
+        width: 8px;
+        height: 8px;
+      }
+    }
+
+    &::-webkit-scrollbar-track {
+      background-color: var(--willy-color-surface-inset);
+      border-radius: var(--willy-radius-sm, #{t.$radius-sm});
+    }
+
+    &::-webkit-scrollbar-thumb {
+      background-color: var(--willy-color-primary);
+      border-radius: var(--willy-radius-sm, #{t.$radius-sm});
+      border: 1px solid var(--willy-color-surface-inset);
+
+      &:hover {
+        background-color: var(--willy-color-primary-hover);
+      }
+
+      &:active {
+        background-color: var(--willy-color-primary-pressed);
+      }
+    }
+  }
+}

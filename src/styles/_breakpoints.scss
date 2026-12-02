@@ -1,0 +1,36 @@
+// ============================================================================
+// Willy SDK — Mobile-First Breakpoints and Responsive Mixins
+// ============================================================================
+
+$breakpoint-small: 480px;
+$breakpoint-tablet: 768px;
+$breakpoint-desktop: 1024px;
+$breakpoint-wide: 1440px;
+
+$breakpoints: (
+        'small': $breakpoint-small,
+        'tablet': $breakpoint-tablet,
+        'desktop': $breakpoint-desktop,
+        'wide': $breakpoint-wide,
+);
+
+// Mobile-first expansion mixin
+@mixin breakpoint($name) {
+  @if map-has-key($breakpoints, $name) {
+    $width: map-get($breakpoints, $name);
+    @media (min-width: #{$width}) {
+      @content;
+    }
+  } @else {
+    @media (min-width: #{$name}) {
+      @content;
+    }
+  }
+}
+
+// Compact landscape orientation helper (game viewport mobile landscape)
+@mixin compact-landscape {
+  @media (orientation: landscape) and (max-height: 500px) {
+    @content;
+  }
+}

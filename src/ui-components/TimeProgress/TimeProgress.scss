@@ -1,0 +1,186 @@
+@use '../../styles/tokens' as t;
+@use '../../styles/breakpoints' as bp;
+@use '../../styles/mixins' as m;
+
+.willy-time-progress {
+  --wtp-size: 64px;
+  --wtp-border-width: 4px;
+  --wtp-frame-bg: var(--willy-color-primary);
+  --wtp-frame-shadow: var(--willy-color-surface-inset);
+  --wtp-dial-bg: var(--willy-color-surface-inset);
+  --wtp-dial-border: var(--willy-color-secondary);
+  --wtp-horizon: var(--willy-color-text-secondary);
+  --wtp-arc: var(--willy-color-primary);
+  --wtp-icon-color: var(--willy-color-primary);
+  --wtp-core-bg: var(--willy-color-secondary);
+  --wtp-rivet-bg: var(--willy-color-secondary);
+
+  position: relative;
+  width: var(--wtp-size);
+  height: var(--wtp-size);
+  border-radius: 50%;
+  background-color: var(--wtp-frame-bg);
+  box-shadow: 0 t.$depth-mechanical 0 0 var(--wtp-frame-shadow);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  user-select: none;
+  pointer-events: none;
+  transition: background-color var(--willy-duration-normal) var(--willy-ease-default),
+  box-shadow var(--willy-duration-normal) var(--willy-ease-default);
+
+  @include bp.breakpoint('small') {
+    --wtp-size: 80px;
+    --wtp-border-width: 5px;
+  }
+
+  // Механические заклёпки
+  &__rivet {
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background-color: var(--wtp-rivet-bg);
+    pointer-events: none;
+
+    @include bp.breakpoint('small') {
+      width: 6px;
+      height: 6px;
+    }
+
+    &--top {
+      top: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    &--bottom {
+      bottom: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+    }
+
+    &--left {
+      left: 2px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+
+    &--right {
+      right: 2px;
+      top: 50%;
+      transform: translateY(-50%);
+    }
+  }
+
+  // Внутренний циферблат
+  &__dial {
+    position: relative;
+    width: calc(var(--wtp-size) - (var(--wtp-border-width) * 2));
+    height: calc(var(--wtp-size) - (var(--wtp-border-width) * 2));
+    border-radius: 50%;
+    background-color: var(--wtp-dial-bg);
+    border: 2px solid var(--wtp-dial-border);
+    box-sizing: border-box;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  // Горизонт
+  &__horizon {
+    position: absolute;
+    top: 50%;
+    left: 4px;
+    right: 4px;
+    height: 2px;
+    background-color: var(--wtp-horizon);
+    opacity: 0.35;
+    transform: translateY(-50%);
+  }
+
+  // Траектория небосвода (полукруг)
+  &__sky-arc {
+    position: absolute;
+    top: 10%;
+    left: 10%;
+    width: 80%;
+    height: 80%;
+    border-radius: 50%;
+    border: 2px dashed var(--wtp-arc);
+    opacity: 0.4;
+    clip-path: polygon(0 0, 100% 0, 100% 50%, 0 50%);
+  }
+
+  // Орбита
+  &__pointer {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding-top: 2px;
+    transition: transform var(--willy-duration-normal) linear;
+  }
+
+  // Обертка светила
+  &__body-wrapper {
+    width: 18px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    @include bp.breakpoint('small') {
+      width: 22px;
+      height: 22px;
+    }
+  }
+
+  &__body-icon {
+    width: 100%;
+    height: 100%;
+    color: var(--wtp-icon-color);
+    fill: var(--wtp-icon-color);
+
+    path,
+    .st0 {
+      fill: currentColor !important;
+    }
+  }
+
+  // Центральная ось
+  &__core {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background-color: var(--wtp-core-bg);
+    border: 2px solid var(--wtp-dial-border);
+
+    @include bp.breakpoint('small') {
+      width: 10px;
+      height: 10px;
+    }
+  }
+
+  // Ночной стимпанк-режим
+  &--night {
+    --wtp-frame-bg: var(--willy-color-surface-raised);
+    --wtp-dial-bg: var(--willy-color-surface-inset);
+    --wtp-dial-border: var(--willy-color-surface-panel);
+    --wtp-horizon: var(--willy-color-text-secondary);
+    --wtp-arc: var(--willy-color-text-secondary);
+    --wtp-icon-color: var(--willy-color-text-primary);
+    --wtp-core-bg: var(--willy-color-surface-panel);
+    --wtp-rivet-bg: var(--willy-color-text-secondary);
+  }
+
+  @include m.reduced-motion {
+    &__pointer {
+      transition: none;
+    }
+  }
+}

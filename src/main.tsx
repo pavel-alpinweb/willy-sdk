@@ -1,8 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import './localization/i18n.ts'
-import './index.scss'
-import App from './App.tsx'
+import '@/localization/i18n.ts'
+import '@/index.scss'
+import App from '@/App.tsx'
 
 createRoot(document.getElementById('root')!).render(
     <StrictMode>

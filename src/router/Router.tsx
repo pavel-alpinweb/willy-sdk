@@ -1,7 +1,7 @@
 import { MemoryRouter, Navigate, Route, Routes } from 'react-router'
-import { GameScreen } from '../screens/Game.screen'
-import { MainMenuScreen } from '../screens/MainMenu.screen'
-import { ROUTES } from './routes'
+import { GameScreen } from '@/screens/Game.screen'
+import { MainMenuScreen } from '@/screens/MainMenu.screen'
+import { ROUTES } from '@/router/routes'
 
 export function Router() {
     return (
