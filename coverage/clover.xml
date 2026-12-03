@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<coverage generated="1796205031934" clover="3.2.0">
+  <project timestamp="1796205031934" name="All files">
+    <metrics statements="14" coveredstatements="12" conditionals="6" coveredconditionals="6" methods="6" coveredmethods="4" elements="26" coveredelements="22" complexity="0" loc="14" ncloc="14" packages="2" files="7" classes="7"/>
+    <package name=".storybook">
+      <metrics statements="0" coveredstatements="0" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
+      <file name="preview.tsx" path="E:\works\Willy SDK\willy-sdk\.storybook\preview.tsx">
+        <metrics statements="0" coveredstatements="0" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
+      </file>
+    </package>
+    <package name="src.stories">
+      <metrics statements="14" coveredstatements="12" conditionals="6" coveredconditionals="6" methods="6" coveredmethods="4"/>
+      <file name="Button.tsx" path="E:\works\Willy SDK\willy-sdk\src\stories\Button.tsx">
+        <metrics statements="4" coveredstatements="4" conditionals="4" coveredconditionals="4" methods="1" coveredmethods="1"/>
+        <line num="1" count="3" type="stmt"/>
+        <line num="17" count="3" type="stmt"/>
+        <line num="24" count="12" type="cond" truecount="2" falsecount="0"/>
+        <line num="25" count="12" type="stmt"/>
+      </file>
+      <file name="Header.tsx" path="E:\works\Willy SDK\willy-sdk\src\stories\Header.tsx">
+        <metrics statements="3" coveredstatements="3" conditionals="2" coveredconditionals="2" methods="1" coveredmethods="1"/>
+        <line num="1" count="2" type="stmt"/>
+        <line num="15" count="2" type="stmt"/>
+        <line num="16" count="5" type="stmt"/>
+      </file>
+      <file name="Page.tsx" path="E:\works\Willy SDK\willy-sdk\src\stories\Page.tsx">
+        <metrics statements="7" coveredstatements="5" conditionals="0" coveredconditionals="0" methods="4" coveredmethods="2"/>
+        <line num="1" count="1" type="stmt"/>
+        <line num="10" count="1" type="stmt"/>
+        <line num="11" count="3" type="stmt"/>
+        <line num="13" count="3" type="stmt"/>
+        <line num="17" count="1" type="stmt"/>
+        <line num="18" count="0" type="stmt"/>
+        <line num="19" count="0" type="stmt"/>
+      </file>
+      <file name="button.css" path="E:\works\Willy SDK\willy-sdk\src\stories\button.css">
+        <metrics statements="0" coveredstatements="0" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
+      </file>
+      <file name="header.css" path="E:\works\Willy SDK\willy-sdk\src\stories\header.css">
+        <metrics statements="0" coveredstatements="0" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
+      </file>
+      <file name="page.css" path="E:\works\Willy SDK\willy-sdk\src\stories\page.css">
+        <metrics statements="0" coveredstatements="0" conditionals="0" coveredconditionals="0" methods="0" coveredmethods="0"/>
+      </file>
+    </package>
+  </project>
+</coverage>

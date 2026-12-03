@@ -1,7 +1,7 @@
 import { Assets, Rectangle, type Texture } from 'pixi.js'
-import { PixiArmatureDisplay, PixiFactory } from 'pixi-dragonbones-runtime'
+import { EventObject, PixiArmatureDisplay, PixiFactory } from 'pixi-dragonbones-runtime'
 
-export type PlayerAnimationState = 'idle'
+export type PlayerAnimationState = 'idle' | 'die'
 
 export interface PlayerAssets {
     skeData: unknown
@@ -27,6 +27,7 @@ const ARMATURE_NAME = 'Armature'
 
 const STATE_ANIMATION_MAP: Record<PlayerAnimationState, string> = {
     idle: 'idle',
+    die: 'die',
 }
 
 export const playerComposition = {
@@ -105,6 +106,53 @@ export const playerComposition = {
         // 0 = бесконечный цикл воспроизведения
         player.display.animation.play(animationName, 0)
         player.currentState = nextState
+    },
+
+    playAnimationOnce(
+        player: PlayerInstance,
+        nextState: PlayerAnimationState,
+        onComplete?: () => void,
+    ): void {
+        const animationName = STATE_ANIMATION_MAP[nextState]
+        if (!animationName) {
+            console.warn(`[PlayerComposition] Unknown animation state: "${nextState}"`)
+            return
+        }
+
+        player.currentState = nextState
+
+        // 1 = воспроизвести 1 раз
+        const animState = player.display.animation.play(animationName, 1)
+
+        if (onComplete) {
+            let isInvoked = false
+            const triggerComplete = () => {
+                if (isInvoked) return
+                isInvoked = true
+                onComplete()
+            }
+
+            // DragonBones EventDispatcher listener
+            const armature = player.display.armature
+            const eventDispatcher = armature?.eventDispatcher
+
+            if (eventDispatcher && typeof eventDispatcher.addEvent === 'function') {
+                const handleEvent = (event: EventObject) => {
+                    if (event.animationState?.name === animationName) {
+                        eventDispatcher.removeEvent(EventObject.COMPLETE, handleEvent)
+                        triggerComplete()
+                    }
+                }
+                eventDispatcher.addEvent(EventObject.COMPLETE, handleEvent)
+            }
+
+            // Тайм-аут по длительности анимации в качестве надёжного fallback
+            const durationMs = animState && animState.totalTime > 0
+                ? animState.totalTime * 1000
+                : 900
+
+            setTimeout(triggerComplete, durationMs + 50)
+        }
     },
 
     destroyPlayer(player: PlayerInstance): void {

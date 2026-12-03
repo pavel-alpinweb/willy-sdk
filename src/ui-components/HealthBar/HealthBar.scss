@@ -1,0 +1,125 @@
+@use '../../styles/tokens' as t;
+@use '../../styles/breakpoints' as bp;
+@use '../../styles/typography' as typo;
+@use '../../styles/mixins' as m;
+
+.willy-health-bar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--willy-space-2, #{t.$space-2});
+  width: 220px;
+  max-width: 320px;
+  box-sizing: border-box;
+  user-select: none;
+
+  @include bp.breakpoint('small') {
+    width: 280px;
+    max-width: 360px;
+    gap: var(--willy-space-3, #{t.$space-3});
+  }
+
+  // Пиктограмма датчика
+  &__icon-wrapper {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: t.$icon-md;
+    height: t.$icon-md;
+    transition: color var(--willy-duration-fast) var(--willy-ease-default);
+
+    @include bp.breakpoint('small') {
+      width: 28px;
+      height: 28px;
+    }
+  }
+
+  &__icon-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+  }
+
+  // Механический желоб
+  &__track {
+    position: relative;
+    flex: 1 1 80px;
+    min-width: 80px;
+    height: 20px;
+    background-color: var(--willy-color-surface-inset);
+    border-radius: var(--willy-radius-md, #{t.$radius-md});
+    overflow: hidden;
+    box-shadow: inset 0 2px 0 0 rgba(0, 0, 0, 0.45);
+
+    @include bp.breakpoint('small') {
+      flex-basis: 120px;
+      min-width: 120px;
+      height: 24px;
+    }
+  }
+
+  // Индикатор заполнения
+  &__fill {
+    height: 100%;
+    border-radius: var(--willy-radius-sm, #{t.$radius-sm});
+    box-sizing: border-box;
+    transition: width var(--willy-duration-normal) var(--willy-ease-default),
+    background-color var(--willy-duration-fast) var(--willy-ease-default);
+
+    // Непрозрачная нижняя грань объема индикатора
+    box-shadow: inset 0 -2px 0 0 rgba(0, 0, 0, 0.35);
+  }
+
+  // Числовой индикатор
+  &__value {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    flex-shrink: 0;
+    font-family: var(--willy-font-family-display);
+    font-size: typo.$font-size-small;
+    font-weight: typo.$font-weight-bold;
+    color: var(--willy-color-text-primary);
+    line-height: 1;
+    white-space: nowrap;
+    @include typo.tabular-numbers;
+  }
+
+  &__value-separator {
+    color: var(--willy-color-text-secondary);
+  }
+
+  // Семантические модификаторы состояний
+  &--status-success {
+    .willy-health-bar__icon-wrapper {
+      color: var(--willy-color-success);
+    }
+    .willy-health-bar__fill {
+      background-color: var(--willy-color-success);
+    }
+  }
+
+  &--status-warning {
+    .willy-health-bar__icon-wrapper {
+      color: var(--willy-color-warning);
+    }
+    .willy-health-bar__fill {
+      background-color: var(--willy-color-warning);
+    }
+  }
+
+  &--status-danger {
+    .willy-health-bar__icon-wrapper {
+      color: var(--willy-color-danger);
+    }
+    .willy-health-bar__fill {
+      background-color: var(--willy-color-danger);
+    }
+  }
+
+  @include m.reduced-motion {
+    &__fill {
+      transition: none;
+    }
+  }
+}

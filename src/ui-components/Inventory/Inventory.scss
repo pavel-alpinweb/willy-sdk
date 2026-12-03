@@ -1,0 +1,326 @@
+@use '../../styles/tokens' as t;
+@use '../../styles/breakpoints' as bp;
+@use '../../styles/typography' as typo;
+@use '../../styles/mixins' as m;
+
+.willy-inventory {
+  --winv-slot-size: 48px;
+  --winv-gap: 6px;
+  --winv-padding: 8px;
+
+  display: inline-flex;
+  flex-direction: column;
+  gap: var(--winv-gap);
+  padding: var(--winv-padding);
+  background-color: var(--willy-color-surface-panel);
+  border-radius: var(--willy-radius-md, #{t.$radius-md});
+  box-shadow: 0 t.$depth-mechanical 0 0 var(--willy-color-surface-inset);
+  user-select: none;
+  touch-action: none;
+  box-sizing: border-box;
+
+  @include bp.breakpoint('small') {
+    --winv-slot-size: 56px;
+    --winv-gap: 8px;
+    --winv-padding: 10px;
+  }
+
+  &--has-drag {
+    cursor: grabbing;
+  }
+
+  &__slots {
+    display: flex;
+    gap: var(--winv-gap);
+  }
+
+  &__slot {
+    position: relative;
+    width: var(--winv-slot-size);
+    height: var(--winv-slot-size);
+    background-color: var(--willy-color-surface-inset);
+    border-radius: var(--willy-radius-md, #{t.$radius-md});
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    box-shadow: inset 0 2px 0 0 rgba(0, 0, 0, 0.45);
+    touch-action: manipulation;
+    outline: none;
+    cursor: default;
+    transition: transform var(--willy-duration-fast) var(--willy-ease-default),
+    box-shadow var(--willy-duration-fast) var(--willy-ease-default),
+    background-color var(--willy-duration-fast) var(--willy-ease-default);
+
+    &:active,
+    &--pressed {
+      transform: translateY(2px);
+      box-shadow: inset 0 1px 0 0 rgba(0, 0, 0, 0.6);
+    }
+
+    &--filled {
+      background-color: var(--willy-color-surface-raised);
+      cursor: pointer;
+
+      @media (hover: hover) and (pointer: fine) {
+        cursor: grab;
+
+        &:hover:not(:active):not(.willy-inventory__slot--pressed) {
+          background-color: var(--willy-color-surface-inset);
+          transform: translateY(-2px);
+          box-shadow: 0 3px 0 0 var(--willy-color-surface-inset);
+
+          .willy-inventory__tooltip {
+            opacity: 1;
+            visibility: visible;
+            transform: translateX(-50%) translateY(0);
+          }
+        }
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--willy-color-focus);
+        outline-offset: 2px;
+
+        .willy-inventory__tooltip {
+          opacity: 1;
+          visibility: visible;
+          transform: translateX(-50%) translateY(0);
+        }
+      }
+    }
+
+    &--highlighted {
+      outline: 2px solid var(--willy-color-primary);
+      animation: slot-pulse 0.8s ease-in-out infinite alternate;
+    }
+
+    &--dragging {
+      opacity: 0.35;
+      transform: scale(0.92);
+      box-shadow: none;
+    }
+  }
+
+  &__key-badge {
+    position: absolute;
+    top: 3px;
+    left: 4px;
+    font-family: var(--willy-font-family-display);
+    font-size: 11px;
+    font-weight: typo.$font-weight-bold;
+    line-height: 1;
+    color: var(--willy-color-text-secondary);
+    pointer-events: none;
+    @include typo.tabular-numbers;
+
+    @include bp.breakpoint('small') {
+      font-size: 12px;
+      top: 4px;
+      left: 5px;
+    }
+  }
+
+  &__item-icon {
+    width: calc(var(--winv-slot-size) - 14px);
+    height: calc(var(--winv-slot-size) - 14px);
+    object-fit: contain;
+    pointer-events: none;
+  }
+
+  &__item-amount {
+    position: absolute;
+    bottom: 2px;
+    right: 4px;
+    font-family: var(--willy-font-family-display);
+    font-size: 12px;
+    font-weight: typo.$font-weight-bold;
+    line-height: 1;
+    color: var(--willy-color-text-on-primary);
+    background-color: var(--willy-color-primary);
+    padding: 1px 4px;
+    border-radius: var(--willy-radius-sm, #{t.$radius-sm});
+    pointer-events: none;
+    @include typo.tabular-numbers;
+
+    @include bp.breakpoint('small') {
+      font-size: 13px;
+      bottom: 3px;
+      right: 4px;
+    }
+  }
+
+  // Шкала вместимости
+  &__capacity {
+    display: flex;
+    align-items: center;
+    gap: var(--willy-space-2, #{t.$space-2});
+    width: 100%;
+    box-sizing: border-box;
+    padding: 0 2px;
+  }
+
+  &__capacity-track {
+    position: relative;
+    flex: 1;
+    height: 8px;
+    background-color: var(--willy-color-surface-inset);
+    border-radius: var(--willy-radius-sm, #{t.$radius-sm});
+    overflow: hidden;
+    box-shadow: inset 0 1px 0 0 rgba(0, 0, 0, 0.45);
+
+    @include bp.breakpoint('small') {
+      height: 10px;
+    }
+  }
+
+  &__capacity-bar {
+    height: 100%;
+    background-color: var(--willy-color-primary);
+    border-radius: var(--willy-radius-sm, #{t.$radius-sm});
+    transition: width var(--willy-duration-normal) var(--willy-ease-default),
+    background-color var(--willy-duration-fast) var(--willy-ease-default);
+
+    &--warning {
+      background-color: var(--willy-color-danger);
+    }
+  }
+
+  &__capacity-label {
+    font-family: var(--willy-font-family-display);
+    font-size: 10px;
+    font-weight: typo.$font-weight-bold;
+    line-height: 1;
+    color: var(--willy-color-text-primary);
+    min-width: 28px;
+    text-align: right;
+    @include typo.tabular-numbers;
+
+    @include bp.breakpoint('small') {
+      font-size: 11px;
+    }
+  }
+
+  &__tooltip {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%) translateY(4px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    z-index: 100;
+    width: max-content;
+    max-width: 220px;
+    padding: 6px 10px;
+    box-sizing: border-box;
+
+    background-color: var(--willy-color-surface-panel);
+    border-radius: var(--willy-radius-md, #{t.$radius-md});
+    box-shadow: 0 3px 0 0 var(--willy-color-surface-inset);
+    transition: opacity var(--willy-duration-fast) var(--willy-ease-default),
+    transform var(--willy-duration-fast) var(--willy-ease-default),
+    visibility var(--willy-duration-fast) var(--willy-ease-default);
+
+    &::after {
+      content: '';
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      border-width: 5px;
+      border-style: solid;
+      border-color: var(--willy-color-surface-panel) transparent transparent transparent;
+    }
+  }
+
+  &__tooltip-text {
+    margin: 0;
+    font-size: 11px;
+    font-weight: typo.$font-weight-medium;
+    line-height: 1.3;
+    color: var(--willy-color-text-primary);
+    text-align: center;
+    white-space: normal;
+  }
+}
+
+// Парящий Drag-аватар
+.willy-inventory__drag-avatar {
+  position: fixed;
+  z-index: 99999;
+  width: 48px;
+  height: 48px;
+  transform: translate(-50%, -50%) scale(1.08);
+  pointer-events: none;
+  background-color: var(--willy-color-surface-raised);
+  border-radius: var(--willy-radius-md, #{t.$radius-md});
+  box-shadow: 0 4px 0 0 var(--willy-color-surface-inset);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform var(--willy-duration-fast) var(--willy-ease-default),
+  background-color var(--willy-duration-fast) var(--willy-ease-default);
+
+  @include bp.breakpoint('small') {
+    width: 56px;
+    height: 56px;
+  }
+
+  // Сохраняем стабильный размер иконки при портале в body
+  .willy-inventory__item-icon,
+  svg {
+    width: 34px;
+    height: 34px;
+    object-fit: contain;
+    display: block;
+
+    @include bp.breakpoint('small') {
+      width: 42px;
+      height: 42px;
+    }
+  }
+
+  &--outside {
+    background-color: var(--willy-color-danger);
+    transform: translate(-50%, -50%) rotate(-6deg) scale(1.15);
+  }
+}
+
+.willy-inventory__drag-amount {
+  position: absolute;
+  bottom: -4px;
+  right: -4px;
+  font-family: var(--willy-font-family-display);
+  font-size: 12px;
+  font-weight: typo.$font-weight-bold;
+  color: var(--willy-color-text-on-primary);
+  background-color: var(--willy-color-primary);
+  padding: 1px 4px;
+  border-radius: var(--willy-radius-sm, #{t.$radius-sm});
+  @include typo.tabular-numbers;
+}
+
+.willy-inventory__drag-badge {
+  position: absolute;
+  top: -18px;
+  left: 50%;
+  transform: translateX(-50%);
+  font-family: var(--willy-font-family-display);
+  font-size: 10px;
+  font-weight: typo.$font-weight-bold;
+  white-space: nowrap;
+  background-color: var(--willy-color-surface-inset);
+  color: var(--willy-color-text-primary);
+  padding: 2px 6px;
+  border-radius: var(--willy-radius-sm, #{t.$radius-sm});
+}
+
+@keyframes slot-pulse {
+  0% {
+    transform: scale(1);
+  }
+  100% {
+    transform: scale(1.06);
+  }
+}

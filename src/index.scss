@@ -1,3 +1,5 @@
+@use 'styles' as willy;
+
 *,
 *::before,
 *::after {
@@ -5,8 +7,7 @@
 }
 
 html,
-body,
-#root {
+body {
   width: 100%;
   height: 100%;
   margin: 0;
@@ -14,42 +15,55 @@ body,
   overflow: hidden;
 }
 
-body {
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color: #ffffff;
-  background-color: #000000;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+// Allow normal scrolling when Storybook renders the Docs page
+body:has(#storybook-docs),
+body:has(.sb-docblocks),
+body.sb-show-main {
+  overflow-y: auto;
 }
 
 #root {
+  width: 100%;
+  height: 100%;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
 
 canvas {
   display: block;
 }
 
+body {
+  font-family: var(--willy-font-family-body);
+  color: var(--willy-color-text-primary);
+  background-color: var(--willy-color-bg);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
 button {
   font-family: inherit;
   font-size: 14px;
-  padding: 8px 16px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  background-color: #27272a;
-  color: #ffffff;
+  min-height: var(--willy-control-height-sm);
+  min-width: var(--willy-tap-target-min);
+  padding: var(--willy-space-2) var(--willy-space-4);
+  border-radius: var(--willy-radius-md);
+  border: none;
+  background-color: var(--willy-color-primary);
+  color: var(--willy-color-text-on-primary);
+  font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.15s ease, border-color 0.15s ease;
   user-select: none;
   -webkit-user-select: none;
+  @include willy.mechanical-depth(var(--willy-depth-mechanical), var(--willy-color-primary-shadow));
+  @include willy.accessible-focus();
 
-  &:hover {
-    background-color: #3f3f46;
-    border-color: rgba(255, 255, 255, 0.4);
-  }
-
-  &:active {
-    background-color: #18181b;
+  &:disabled {
+    background-color: var(--willy-color-disabled);
+    color: var(--willy-color-disabled-text);
+    box-shadow: none;
+    transform: none;
+    cursor: not-allowed;
   }
 }

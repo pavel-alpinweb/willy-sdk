@@ -1,0 +1,19 @@
+{
+  "inventory": {
+    "maxSize": 4,
+    "items": {
+      "food": {
+        "name": "food",
+        "maxStackSize": 5,
+        "calories": 45,
+        "displayWidth": 36,
+        "displayHeight": 54,
+        "icon": "assets/img/icons/food.svg",
+        "tooltip": {
+          "en": "Food: Restores energy and keeps you warm",
+          "ru": "Еда: восстанавливает силы и спасает от голода"
+        }
+      }
+    }
+  }
+}

@@ -1,6 +1,6 @@
 import i18next, { type Resource } from 'i18next'
 import { initReactI18next } from 'react-i18next'
-import localizationData from '../configs/localization.json'
+import localizationData from '@/configs/localization.json'
 
 export const SUPPORTED_LANGUAGES = ['en', 'ru'] as const
 export type SupportedLanguage = (typeof SUPPORTED_LANGUAGES)[number]

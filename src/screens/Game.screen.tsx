@@ -1,47 +1,73 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { useTranslation } from 'react-i18next'
 import { useStore } from 'zustand'
 import { Application, type Ticker } from 'pixi.js'
 import { PixiFactory } from 'pixi-dragonbones-runtime'
-import { ROUTES } from '../router/routes'
-import { playerStore } from '../store/player.store'
+import { ROUTES } from '@/router/routes'
+import { playerStore } from '@/store/player.store'
 import {
     playerComposition,
     type PlayerInstance,
 } from '../compositions/Player.composition'
+import { UiViewport } from '@/ui-components/UiViewport'
+import { UiAnchor } from '@/ui-components/UiAnchor'
+import { HealthBar } from '@/ui-components/HealthBar'
+import { TimeProgress } from '@/ui-components/TimeProgress'
+import { Inventory } from '@/ui-components/Inventory'
+import { PauseModal } from '@/ui-components/PauseMenuModal'
+import { GameResultsModal } from '@/ui-components/GameResultsModal'
 import './Game.screen.scss'
 
 export function GameScreen() {
-    const containerRef = useRef<HTMLDivElement | null>(null)
+    const stageRef = useRef<HTMLDivElement | null>(null)
     const canvasRef = useRef<HTMLCanvasElement | null>(null)
     const lifecyclePromiseRef = useRef<Promise<void>>(Promise.resolve())
+    const playerInstanceRef = useRef<PlayerInstance | null>(null)
 
     const navigate = useNavigate()
-    const { t } = useTranslation()
-    const lives = useStore(playerStore, (state) => state.lives)
+    const { lives, maxLives, isGameOver, takeDamage, setGameOver, reset } = useStore(playerStore)
+
+    const [isPaused, setIsPaused] = useState(false)
 
     const handleBackToMenu = () => {
+        reset()
         navigate(ROUTES.MAIN_MENU)
     }
 
+    const handleResume = () => {
+        setIsPaused(false)
+    }
+
+    // Слушатель ESC для открытия окна паузы
+    useEffect(() => {
+        const handleKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape' && !isGameOver) {
+                e.preventDefault()
+                setIsPaused((prev) => !prev)
+            }
+        }
+
+        window.addEventListener('keydown', handleKeyDown)
+        return () => window.removeEventListener('keydown', handleKeyDown)
+    }, [isGameOver])
+
+    // Инициализация PixiJS и DragonBones
     useEffect(() => {
         let isDisposed = false
         let resizeObserver: ResizeObserver | null = null
         let activeApp: Application | null = null
         let tickerHandler: ((ticker: Ticker) => void) | null = null
-        let playerInstance: PlayerInstance | null = null
 
         const initPixi = async () => {
             const canvas = canvasRef.current
-            const container = containerRef.current
+            const stage = stageRef.current
 
-            if (!canvas || !container || isDisposed) {
+            if (!canvas || !stage || isDisposed) {
                 return
             }
 
-            const initialWidth = Math.max(container.clientWidth || window.innerWidth, 1)
-            const initialHeight = Math.max(container.clientHeight || window.innerHeight, 1)
+            const initialWidth = Math.max(stage.clientWidth || window.innerWidth, 1)
+            const initialHeight = Math.max(stage.clientHeight || window.innerHeight, 1)
 
             const app = new Application()
 
@@ -68,7 +94,7 @@ export function GameScreen() {
 
             activeApp = app
 
-            // Подготовка DragonBones Runtime с отключением неявного глобального Ticker
+            // DragonBones Runtime
             PixiFactory.useSharedTicker = false
 
             let loadedAssets
@@ -89,16 +115,22 @@ export function GameScreen() {
             const player = playerComposition.createPlayer({
                 scale: 0.8,
                 onPointerTap: () => {
-                    playerStore.setState((state) => {
-                        state.lives += 1
-                    })
+                    const currentStore = playerStore.getState()
+                    if (currentStore.isDead || currentStore.isGameOver) return
+
+                    const died = currentStore.takeDamage()
+                    if (died) {
+                        // Запуск анимации смерти
+                        playerComposition.playAnimationOnce(player, 'die', () => {
+                            playerStore.getState().setGameOver(true)
+                        })
+                    }
                 },
             })
 
-            playerInstance = player
+            playerInstanceRef.current = player
 
             const updateCenter = () => {
-                // Origin скелета находится у колеса (в нижней точке), центрируем с визуальной компенсацией
                 player.display.x = app.screen.width / 2
                 player.display.y = app.screen.height / 2 + 150
             }
@@ -113,6 +145,7 @@ export function GameScreen() {
             }
             app.ticker.add(tickerHandler)
 
+            // ResizeObserver слушает фактическую область UiViewport stage
             resizeObserver = new ResizeObserver((entries) => {
                 const entry = entries[0]
                 if (!entry || isDisposed) {
@@ -126,7 +159,7 @@ export function GameScreen() {
                 updateCenter()
             })
 
-            resizeObserver.observe(container)
+            resizeObserver.observe(stage)
         }
 
         lifecyclePromiseRef.current = lifecyclePromiseRef.current.then(initPixi)
@@ -145,9 +178,9 @@ export function GameScreen() {
                     tickerHandler = null
                 }
 
-                if (playerInstance) {
-                    playerComposition.destroyPlayer(playerInstance)
-                    playerInstance = null
+                if (playerInstanceRef.current) {
+                    playerComposition.destroyPlayer(playerInstanceRef.current)
+                    playerInstanceRef.current = null
                 }
 
                 if (activeApp) {
@@ -159,20 +192,50 @@ export function GameScreen() {
     }, [])
 
     return (
-        <div ref={containerRef} className="game-screen">
-            <canvas ref={canvasRef} className="game-screen__canvas" />
-            <div className="game-screen__hud">
-                <button
-                    type="button"
-                    className="game-screen__back-button"
-                    onClick={handleBackToMenu}
-                >
-                    {t('back_to_menu')}
-                </button>
-                <div className="game-screen__lives">
-                    {t('player_lives', { lives })}
-                </div>
-            </div>
+        <div className="game-screen">
+            <UiViewport mode="fill" ref={stageRef}>
+                {/* 1. Слой холста игрового мира (PixiJS) */}
+                <canvas ref={canvasRef} className="game-screen__canvas" />
+
+                {/* 2. Слой интерфейса и виджетов (UiAnchor) */}
+                <UiAnchor anchor="top-left" offsetX={16} offsetY={16} interactive={false}>
+                    <HealthBar
+                        currentHealth={lives}
+                        maxHealth={maxLives}
+                        showValue={true}
+                    />
+                </UiAnchor>
+
+                <UiAnchor anchor="top-right" offsetX={16} offsetY={16} interactive={false}>
+                    <TimeProgress allTime={60} remainingTime={45} isNight={false} />
+                </UiAnchor>
+
+                <UiAnchor anchor="bottom-center" offsetY={16}>
+                    <Inventory items={[{ name: 'food', amount: 4, maxStackSize: 5 }]} />
+                </UiAnchor>
+
+                {/* 3. Модальные окна */}
+                <PauseModal
+                    isShow={isPaused}
+                    onResume={handleResume}
+                    onAgain={handleResume}
+                    onToMenu={handleBackToMenu}
+                />
+
+                <GameResultsModal
+                    isGameOver={isGameOver}
+                    isWin={false}
+                    onAgain={() => {
+                        reset()
+                        if (playerInstanceRef.current) {
+                            playerComposition.setAnimationState(playerInstanceRef.current, 'idle')
+                        }
+                    }}
+                    onToMenu={handleBackToMenu}
+                />
+            </UiViewport>
         </div>
     )
 }
+
+export default GameScreen

@@ -1,0 +1,88 @@
+// ============================================================================
+// Willy SDK — Semantic Theme Custom Properties
+// ============================================================================
+
+@use 'palette' as p;
+@use 'tokens' as t;
+@use 'typography' as typo;
+
+:root,
+[data-theme='willy'] {
+  // Primary Action
+  --willy-color-primary: #{p.$color-brass};
+  --willy-color-primary-hover: #{p.$color-brass-light};
+  --willy-color-primary-pressed: #{p.$color-brass-dark};
+  --willy-color-primary-shadow: #{p.$color-brass-dark};
+
+  // Secondary Action
+  --willy-color-secondary: #{p.$color-copper};
+  --willy-color-secondary-hover: #{p.$color-copper-light};
+  --willy-color-secondary-pressed: #{p.$color-copper-dark};
+  --willy-color-secondary-shadow: #{p.$color-copper-dark};
+
+  // Semantic Statuses
+  --willy-color-success: #{p.$color-green};
+  --willy-color-success-hover: #{p.$color-green-light};
+  --willy-color-success-pressed: #{p.$color-green-dark};
+  --willy-color-success-shadow: #{p.$color-green-dark};
+
+  --willy-color-danger: #{p.$color-red};
+  --willy-color-danger-hover: #{p.$color-red-light};
+  --willy-color-danger-pressed: #{p.$color-red-dark};
+  --willy-color-danger-shadow: #{p.$color-red-dark};
+
+  --willy-color-warning: #{p.$color-brass-light};
+  --willy-color-accent: #{p.$color-brass};
+
+  // Surfaces & Backgrounds
+  --willy-color-bg: #{p.$color-dark-deep};
+  --willy-color-surface: #{p.$color-dark};
+  --willy-color-surface-raised: #{p.$color-dark-light};
+  --willy-color-surface-inset: #{p.$color-dark-deep};
+  --willy-color-surface-panel: #{p.$color-brown};
+  --willy-color-surface-panel-shadow: #{p.$color-brown-dark};
+
+  // Typography Colors
+  --willy-color-text-primary: #{p.$color-warm-ivory};
+  --willy-color-text-secondary: #{p.$color-muted};
+  --willy-color-text-on-primary: #{p.$color-dark-deep};
+
+  // States
+  --willy-color-disabled: #{p.$color-dark-light};
+  --willy-color-disabled-text: #{p.$color-muted};
+  --willy-color-focus: #{p.$color-brass-light};
+
+  // Geometry
+  --willy-space-1: #{t.$space-1};
+  --willy-space-2: #{t.$space-2};
+  --willy-space-3: #{t.$space-3};
+  --willy-space-4: #{t.$space-4};
+  --willy-space-6: #{t.$space-6};
+  --willy-space-8: #{t.$space-8};
+  --willy-space-12: #{t.$space-12};
+  --willy-space-16: #{t.$space-16};
+
+  --willy-radius-sm: #{t.$radius-sm};
+  --willy-radius-md: #{t.$radius-md};
+  --willy-radius-lg: #{t.$radius-lg};
+  --willy-radius-xl: #{t.$radius-xl};
+  --willy-radius-full: #{t.$radius-full};
+
+  --willy-control-height-sm: #{t.$control-height-sm};
+  --willy-control-height-md: #{t.$control-height-md};
+  --willy-control-height-lg: #{t.$control-height-lg};
+  --willy-tap-target-min: #{t.$tap-target-min};
+
+  --willy-depth-mechanical: #{t.$depth-mechanical};
+  --willy-depth-mechanical-pressed: #{t.$depth-mechanical-pressed};
+
+  // Motion
+  --willy-duration-fast: #{t.$duration-fast};
+  --willy-duration-normal: #{t.$duration-normal};
+  --willy-duration-slow: #{t.$duration-slow};
+  --willy-ease-default: #{t.$ease-default};
+
+  // Typography Families
+  --willy-font-family-display: #{typo.$font-family-display};
+  --willy-font-family-body: #{typo.$font-family-body};
+}

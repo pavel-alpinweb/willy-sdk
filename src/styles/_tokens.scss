@@ -1,0 +1,53 @@
+// ============================================================================
+// Willy SDK — Geometry, Motion, and Layer Tokens
+// ============================================================================
+
+// Spacing scale (px)
+$space-1: 4px;
+$space-2: 8px;
+$space-3: 12px;
+$space-4: 16px;
+$space-6: 24px;
+$space-8: 32px;
+$space-12: 48px;
+$space-16: 64px;
+
+// Border radii
+$radius-sm: 4px;
+$radius-md: 8px;
+$radius-lg: 12px;
+$radius-xl: 16px;
+$radius-full: 9999px;
+
+// Interactive element sizing
+$control-height-sm: 44px;
+$control-height-md: 48px;
+$control-height-lg: 56px;
+$tap-target-min: 44px;
+
+// Icon sizes
+$icon-sm: 16px;
+$icon-md: 24px;
+$icon-lg: 32px;
+$icon-xl: 48px;
+
+// Mechanical solid depth
+$depth-mechanical: 4px;
+$depth-mechanical-pressed: 1px;
+
+// Motion durations
+$duration-fast: 100ms;
+$duration-normal: 180ms;
+$duration-slow: 300ms;
+
+// Motion easings
+$ease-default: ease-out;
+
+// Layering / Z-Index
+$z-canvas: 0;
+$z-hud: 10;
+$z-panel: 20;
+$z-overlay: 30;
+$z-modal: 40;
+$z-tooltip: 50;
+$z-notification: 60;

@@ -1,0 +1,40 @@
+// ============================================================================
+// Willy SDK — Reusable SCSS Patterns
+// ============================================================================
+
+@use 'tokens' as t;
+
+// 1. Solid Mechanical Depth (no blur, no gradients, no semi-transparent shadows)
+@mixin mechanical-depth($depth: t.$depth-mechanical, $shadow-color: var(--willy-color-surface-inset), $pressed-depth: t.$depth-mechanical-pressed) {
+  box-shadow: 0 #{$depth} 0 0 #{$shadow-color};
+  transition: transform var(--willy-duration-fast) var(--willy-ease-default),
+  box-shadow var(--willy-duration-fast) var(--willy-ease-default);
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 #{$depth + 1px} 0 0 #{$shadow-color};
+  }
+
+  &:active:not(:disabled),
+  &[data-state='pressed']:not(:disabled) {
+    transform: translateY(#{$depth - $pressed-depth});
+    box-shadow: 0 #{$pressed-depth} 0 0 #{$shadow-color};
+  }
+}
+
+// 2. Accessible Focus Indicator
+@mixin accessible-focus($outline-color: var(--willy-color-focus), $offset: 2px) {
+  outline: none;
+
+  &:focus-visible {
+    outline: 2px solid #{$outline-color};
+    outline-offset: #{$offset};
+  }
+}
+
+// 3. Reduced Motion
+@mixin reduced-motion {
+  @media (prefers-reduced-motion: reduce) {
+    @content;
+  }
+}
