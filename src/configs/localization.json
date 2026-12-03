@@ -3,6 +3,10 @@
     "en": "Willy SDK",
     "ru": "Вилли SDK"
   },
+  "main_subtitle": {
+    "en": "HTML5 game development toolkit",
+    "ru": "Набор инструментов для разработки HTML5 игр"
+  },
   "start_button": {
     "en": "Play",
     "ru": "Играть"
@@ -22,5 +26,33 @@
   "switch_language": {
     "en": "Switch language",
     "ru": "Переключить язык"
+  },
+  "game_over_title": {
+    "en": "Game Over",
+    "ru": "Игра окончена"
+  },
+  "victory_title": {
+    "en": "Victory!",
+    "ru": "Победа!"
+  },
+  "game_over_again_button": {
+    "en": "Play Again",
+    "ru": "Играть снова"
+  },
+  "to_menu_button": {
+    "en": "Main Menu",
+    "ru": "Главное меню"
+  },
+  "pause_title": {
+    "en": "Pause",
+    "ru": "Пауза"
+  },
+  "resume_button": {
+    "en": "Resume",
+    "ru": "Продолжить"
+  },
+  "restart_button": {
+    "en": "Restart",
+    "ru": "Заново"
   }
 }

@@ -1,0 +1,118 @@
+@use '../../styles/tokens' as t;
+@use '../../styles/breakpoints' as bp;
+@use '../../styles/typography' as typo;
+@use '../../styles/mixins' as m;
+
+.willy-pause-modal {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--willy-space-6, #{t.$space-6});
+  padding: var(--willy-space-8, #{t.$space-8}) var(--willy-space-6, #{t.$space-6});
+  background-color: var(--willy-color-surface-panel);
+  border-radius: var(--willy-radius-lg, #{t.$radius-lg});
+  box-shadow: 0 t.$depth-mechanical 0 0 var(--willy-color-surface-inset);
+  box-sizing: border-box;
+  user-select: none;
+  text-align: center;
+
+  @include bp.breakpoint('small') {
+    padding: var(--willy-space-8, #{t.$space-8}) var(--willy-space-8, #{t.$space-8});
+  }
+
+  &__title {
+    margin: 0;
+    font-family: var(--willy-font-family-display);
+    font-size: typo.$font-size-h2;
+    font-weight: typo.$font-weight-bold;
+    line-height: 1.1;
+    color: var(--willy-color-primary);
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+
+    @include bp.breakpoint('small') {
+      font-size: typo.$font-size-h1;
+    }
+  }
+
+  &__actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--willy-space-3, #{t.$space-3});
+    width: 100%;
+    max-width: 260px;
+  }
+
+  &__btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: var(--willy-control-height-md, #{t.$control-height-md});
+    padding: 0 var(--willy-space-4, #{t.$space-4});
+    margin: 0;
+    border: none;
+    border-radius: var(--willy-radius-md, #{t.$radius-md});
+    cursor: pointer;
+    font-family: var(--willy-font-family-display);
+    font-size: typo.$font-size-body;
+    font-weight: typo.$font-weight-bold;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    user-select: none;
+    touch-action: manipulation;
+    outline: none;
+
+    @include m.mechanical-depth(t.$depth-mechanical, var(--willy-color-surface-inset), t.$depth-mechanical-pressed);
+    @include m.accessible-focus(var(--willy-color-focus), 2px);
+
+    // Главное действие (Возобновить игру) — латунь
+    &--primary {
+      background-color: var(--willy-color-primary);
+      color: var(--willy-color-text-on-primary);
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover {
+          background-color: var(--willy-color-primary-hover);
+        }
+      }
+
+      &:active {
+        background-color: var(--willy-color-primary-pressed);
+      }
+    }
+
+    // Вторичное действие (Заново) — медь
+    &--secondary {
+      background-color: var(--willy-color-secondary);
+      color: var(--willy-color-text-primary);
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover {
+          background-color: var(--willy-color-secondary-hover);
+        }
+      }
+
+      &:active {
+        background-color: var(--willy-color-secondary-pressed);
+      }
+    }
+
+    // Третичное действие (В меню) — сдержанная поверхность
+    &--tertiary {
+      background-color: var(--willy-color-surface-raised);
+      color: var(--willy-color-text-secondary);
+
+      @media (hover: hover) and (pointer: fine) {
+        &:hover {
+          background-color: var(--willy-color-surface-inset);
+          color: var(--willy-color-text-primary);
+        }
+      }
+
+      &:active {
+        background-color: var(--willy-color-surface-inset);
+      }
+    }
+  }
+}
