@@ -1,2 +1,2 @@
-export { LanguageSwitcher, default } from './LanguageSwitcher'
-export type { LanguageSwitcherProps } from './LanguageSwitcher'
+export { LanguageSwitcherComponent, default } from './LanguageSwitcher.component.tsx'
+export type { LanguageSwitcherProps } from './LanguageSwitcher.component.tsx'

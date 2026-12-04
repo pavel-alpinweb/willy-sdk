@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
-import { GameResultsModal } from './GameResultsModal'
+import { GameResultsModalComponent } from './GameResultsModal.component.tsx'
 import { UiViewport } from '@/ui-components/UiViewport'
 
-const meta: Meta<typeof GameResultsModal> = {
-    title: 'Game Widgets/GameResultsModal',
-    component: GameResultsModal,
+const meta: Meta<typeof GameResultsModalComponent> = {
+    title: 'Game Widgets/GameResultsModalComponent',
+    component: GameResultsModalComponent,
     tags: ['autodocs'],
     parameters: {
         docs: {
@@ -46,7 +46,7 @@ const meta: Meta<typeof GameResultsModal> = {
 }
 
 export default meta
-type Story = StoryObj<typeof GameResultsModal>
+type Story = StoryObj<typeof GameResultsModalComponent>
 
 const ViewportDecorator = (children: React.ReactNode) => (
     <div style={{ width: '100%', height: '480px', position: 'relative' }}>
@@ -69,7 +69,7 @@ export const Defeat: Story = {
         isWin: false,
         message: 'The cold got the better of your robot unit. Steam boiler exhausted.',
     },
-    render: (args) => ViewportDecorator(<GameResultsModal {...args} />),
+    render: (args) => ViewportDecorator(<GameResultsModalComponent {...args} />),
     play: async ({ canvasElement, args }) => {
         const canvas = within(canvasElement)
         const againBtn = canvas.getByTestId('game-results-btn-again')
@@ -92,7 +92,7 @@ export const Victory: Story = {
         isWin: true,
         message: 'Shift completed! Charlie Robot Factory restored to full operational capacity.',
     },
-    render: (args) => ViewportDecorator(<GameResultsModal {...args} />),
+    render: (args) => ViewportDecorator(<GameResultsModalComponent {...args} />),
 }
 
 export const PortraitDefeat: Story = {
@@ -104,7 +104,7 @@ export const PortraitDefeat: Story = {
         <div style={{ width: '100%', height: '520px', position: 'relative' }}>
             <UiViewport mode="contain" aspectRatio={9 / 16}>
                 <div style={{ width: '100%', height: '100%', background: '#18212f' }} />
-                <GameResultsModal {...args} />
+                <GameResultsModalComponent {...args} />
             </UiViewport>
         </div>
     ),
@@ -115,7 +115,7 @@ export const EnterKeyHotKey: Story = {
         isGameOver: true,
         isWin: false,
     },
-    render: (args) => ViewportDecorator(<GameResultsModal {...args} />),
+    render: (args) => ViewportDecorator(<GameResultsModalComponent {...args} />),
     play: async ({ args }) => {
         await userEvent.keyboard('{Enter}')
         await expect(args.onAgain).toHaveBeenCalled()

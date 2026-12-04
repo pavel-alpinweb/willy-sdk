@@ -1,2 +1,2 @@
-export { GameResultsModal, default } from './GameResultsModal'
-export type { GameResultsModalProps } from './GameResultsModal'
+export { GameResultsModalComponent, default } from './GameResultsModal.component.tsx'
+export type { GameResultsModalProps } from './GameResultsModal.component.tsx'

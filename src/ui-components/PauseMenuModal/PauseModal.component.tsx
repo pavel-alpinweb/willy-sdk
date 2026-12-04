@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 import { useTranslation } from 'react-i18next'
 import { UiModal } from '@/ui-components/UiModal'
-import './PauseModal.scss'
+import './PauseModal.component.scss'
 
 export interface PauseModalProps {
     /**
@@ -27,7 +27,7 @@ export interface PauseModalProps {
     className?: string
 }
 
-export const PauseModal: FC<PauseModalProps> = ({
+export const PauseModalComponent: FC<PauseModalProps> = ({
                                                     isShow,
                                                     onResume,
                                                     onAgain,
@@ -93,4 +93,4 @@ export const PauseModal: FC<PauseModalProps> = ({
     )
 }
 
-export default PauseModal
+export default PauseModalComponent

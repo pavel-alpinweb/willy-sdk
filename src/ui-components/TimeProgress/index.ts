@@ -1,2 +1,2 @@
-export { TimeProgress, default } from './TimeProgress'
-export type { TimeProgressProps } from './TimeProgress'
+export { TimeProgressComponent, default } from './TimeProgress.component.tsx'
+export type { TimeProgressProps } from './TimeProgress.component.tsx'

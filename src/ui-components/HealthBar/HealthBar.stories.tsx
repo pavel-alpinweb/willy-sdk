@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
-import { HealthBar } from './HealthBar'
+import { HealthBarComponent } from './HealthBar.component.tsx'
 
-const meta: Meta<typeof HealthBar> = {
-    title: 'Game Widgets/HealthBar',
-    component: HealthBar,
+const meta: Meta<typeof HealthBarComponent> = {
+    title: 'Game Widgets/HealthBarComponent',
+    component: HealthBarComponent,
     tags: ['autodocs'],
     parameters: {
         docs: {
@@ -41,7 +41,7 @@ const meta: Meta<typeof HealthBar> = {
 }
 
 export default meta
-type Story = StoryObj<typeof HealthBar>
+type Story = StoryObj<typeof HealthBarComponent>
 
 export const Full: Story = {
     args: {

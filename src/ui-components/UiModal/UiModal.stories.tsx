@@ -3,7 +3,7 @@ import { expect, fn, userEvent, within } from 'storybook/test'
 import { useState } from 'react'
 import { UiModal } from './UiModal.component'
 import { UiViewport } from '@/ui-components/UiViewport'
-import { Inventory } from '@/ui-components/Inventory'
+import { InventoryComponent } from '@/ui-components/Inventory'
 
 const meta: Meta<typeof UiModal> = {
     title: 'Layout/UiModal',
@@ -143,10 +143,10 @@ export const Default: Story = {
                         ariaLabel="Default Game Dialog"
                     >
                         <DemoModalBox
-                            title="Inventory Modal"
+                            title="InventoryComponent Modal"
                             onClose={() => setIsOpen(false)}
                         >
-                            <Inventory
+                            <InventoryComponent
                                 items={[
                                     { name: 'food', amount: 5, maxStackSize: 5 },
                                     { name: 'food', amount: 3, maxStackSize: 5 },

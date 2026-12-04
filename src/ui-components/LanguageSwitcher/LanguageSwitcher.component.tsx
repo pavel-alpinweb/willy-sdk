@@ -5,7 +5,7 @@ import {
     getCurrentLanguage,
     type SupportedLanguage,
 } from '@/utils/localization.utils'
-import './LanguageSwitcher.scss'
+import './LanguageSwitcher.component.scss'
 
 export interface LanguageSwitcherProps {
     /**
@@ -27,7 +27,7 @@ export interface LanguageSwitcherProps {
     className?: string
 }
 
-export const LanguageSwitcher: FC<LanguageSwitcherProps> = ({
+export const LanguageSwitcherComponent: FC<LanguageSwitcherProps> = ({
                                                                 onToggle,
                                                                 currentLanguage: controlledLanguage,
                                                                 disabled = false,
@@ -68,4 +68,4 @@ export const LanguageSwitcher: FC<LanguageSwitcherProps> = ({
     )
 }
 
-export default LanguageSwitcher
+export default LanguageSwitcherComponent

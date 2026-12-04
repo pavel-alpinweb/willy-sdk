@@ -15,5 +15,19 @@
         }
       }
     }
+  },
+  "player": {
+    "animations": {
+      "idle": {
+        "name": "idle",
+        "speed": 0.6,
+        "playTimes": 0
+      },
+      "die": {
+        "name": "die",
+        "speed": 1,
+        "playTimes": 1
+      }
+    }
   }
 }

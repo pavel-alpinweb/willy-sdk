@@ -1,16 +1,16 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
-import { Inventory } from './Inventory'
+import { InventoryComponent } from './Inventory.component.tsx'
 
-const meta: Meta<typeof Inventory> = {
-    title: 'Game Widgets/Inventory',
-    component: Inventory,
+const meta: Meta<typeof InventoryComponent> = {
+    title: 'Game Widgets/InventoryComponent',
+    component: InventoryComponent,
     tags: ['autodocs'],
     parameters: {
         docs: {
             description: {
                 component:
-                    'Mechanical Steampunk Inventory HUD component. Features 4 item slots with food stacks, capacity progress bar, hotkeys (1-4), and Drag & Drop stack discarding.',
+                    'Mechanical Steampunk InventoryComponent HUD component. Features 4 item slots with food stacks, capacity progress bar, hotkeys (1-4), and Drag & Drop stack discarding.',
             },
         },
     },
@@ -39,7 +39,7 @@ const meta: Meta<typeof Inventory> = {
 }
 
 export default meta
-type Story = StoryObj<typeof Inventory>
+type Story = StoryObj<typeof InventoryComponent>
 
 export const Default: Story = {
     args: {

@@ -11,7 +11,7 @@ import { createPortal } from 'react-dom'
 import { useTranslation } from 'react-i18next'
 import FoodIcon from '@/assets/img/icons/food.svg?react'
 import gameplayConfig from '@/configs/gameplay.json'
-import './Inventory.scss'
+import './Inventory.component.scss'
 
 export interface InventoryItem {
     name: 'food' | string
@@ -78,7 +78,7 @@ const itemsConfig = gameplayConfig.inventory?.items as Record<string, {
 const DRAG_THRESHOLD_PX = 8
 const OUTSIDE_OFFSET_PX = 14
 
-export const Inventory: FC<InventoryProps> = ({
+export const InventoryComponent: FC<InventoryProps> = ({
                                                   items = [],
                                                   onThrowStack,
                                                   onUseItem,
@@ -301,7 +301,7 @@ export const Inventory: FC<InventoryProps> = ({
             ref={rootRef}
             className={rootClasses}
             role="region"
-            aria-label={currentLang === 'ru' ? 'Инвентарь' : 'Inventory'}
+            aria-label={currentLang === 'ru' ? 'Инвентарь' : 'InventoryComponent'}
             data-testid="willy-inventory"
         >
             {/* Сетка ячеек */}
@@ -360,7 +360,7 @@ export const Inventory: FC<InventoryProps> = ({
             <div
                 className="willy-inventory__capacity"
                 role="progressbar"
-                aria-label={currentLang === 'ru' ? 'Вместимость' : 'Inventory capacity'}
+                aria-label={currentLang === 'ru' ? 'Вместимость' : 'InventoryComponent capacity'}
                 aria-valuemin={0}
                 aria-valuemax={100}
                 aria-valuenow={fullnessPercent}
@@ -402,4 +402,4 @@ export const Inventory: FC<InventoryProps> = ({
     )
 }
 
-export default Inventory
+export default InventoryComponent

@@ -1,6 +1,6 @@
 import type { FC, ReactNode } from 'react'
 import IconHeart from '@/assets/img/icons/heart.svg?react'
-import './HealthBar.scss'
+import './HealthBar.component.scss'
 export type HealthStatus = 'success' | 'warning' | 'danger'
 
 export interface HealthBarProps {
@@ -44,7 +44,7 @@ function resolveHealthStatus(percentage: number): HealthStatus {
     return 'danger'
 }
 
-export const HealthBar: FC<HealthBarProps> = ({
+export const HealthBarComponent: FC<HealthBarProps> = ({
                                                   currentHealth = 100,
                                                   maxHealth = 100,
                                                   showValue = false,
@@ -99,4 +99,4 @@ export const HealthBar: FC<HealthBarProps> = ({
     )
 }
 
-export default HealthBar
+export default HealthBarComponent
