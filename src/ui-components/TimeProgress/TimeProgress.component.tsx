@@ -1,7 +1,7 @@
 import type { FC } from 'react'
 import SunIcon from '@/assets/img/icons/sun.svg?react'
 import MoonIcon from '@/assets/img/icons/moon.svg?react'
-import './TimeProgress.scss'
+import './TimeProgress.component.scss'
 
 export interface TimeProgressProps {
     /**
@@ -28,7 +28,7 @@ export interface TimeProgressProps {
     className?: string
 }
 
-export const TimeProgress: FC<TimeProgressProps> = ({
+export const TimeProgressComponent: FC<TimeProgressProps> = ({
                                                         allTime,
                                                         remainingTime,
                                                         isNight = false,
@@ -107,4 +107,4 @@ export const TimeProgress: FC<TimeProgressProps> = ({
     )
 }
 
-export default TimeProgress
+export default TimeProgressComponent

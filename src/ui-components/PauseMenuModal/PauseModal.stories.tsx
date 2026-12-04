@@ -1,11 +1,11 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
-import { PauseModal } from './PauseModal'
+import { PauseModalComponent } from './PauseModal.component.tsx'
 import { UiViewport } from '@/ui-components/UiViewport'
 
-const meta: Meta<typeof PauseModal> = {
+const meta: Meta<typeof PauseModalComponent> = {
     title: 'Game Widgets/PauseMenuModal',
-    component: PauseModal,
+    component: PauseModalComponent,
     tags: ['autodocs'],
     parameters: {
         docs: {
@@ -42,7 +42,7 @@ const meta: Meta<typeof PauseModal> = {
 }
 
 export default meta
-type Story = StoryObj<typeof PauseModal>
+type Story = StoryObj<typeof PauseModalComponent>
 
 const ViewportDecorator = (children: React.ReactNode) => (
     <div style={{ width: '100%', height: '480px', position: 'relative' }}>
@@ -60,7 +60,7 @@ const ViewportDecorator = (children: React.ReactNode) => (
 )
 
 export const Default: Story = {
-    render: (args) => ViewportDecorator(<PauseModal {...args} />),
+    render: (args) => ViewportDecorator(<PauseModalComponent {...args} />),
     play: async ({ canvasElement, args }) => {
         const canvas = within(canvasElement)
         const resumeBtn = canvas.getByTestId('pause-btn-resume')
@@ -83,7 +83,7 @@ export const Default: Story = {
 }
 
 export const DismissViaEscape: Story = {
-    render: (args) => ViewportDecorator(<PauseModal {...args} />),
+    render: (args) => ViewportDecorator(<PauseModalComponent {...args} />),
     play: async ({ args }) => {
         await userEvent.keyboard('{Escape}')
         await expect(args.onResume).toHaveBeenCalled()
@@ -91,7 +91,7 @@ export const DismissViaEscape: Story = {
 }
 
 export const DismissViaBackdrop: Story = {
-    render: (args) => ViewportDecorator(<PauseModal {...args} />),
+    render: (args) => ViewportDecorator(<PauseModalComponent {...args} />),
     play: async ({ canvasElement, args }) => {
         const canvas = within(canvasElement)
         const backdrop = canvas.getByTestId('willy-ui-modal-backdrop')
@@ -105,7 +105,7 @@ export const PortraitViewport: Story = {
         <div style={{ width: '100%', height: '520px', position: 'relative' }}>
             <UiViewport mode="contain" aspectRatio={9 / 16}>
                 <div style={{ width: '100%', height: '100%', background: '#18212f' }} />
-                <PauseModal {...args} />
+                <PauseModalComponent {...args} />
             </UiViewport>
         </div>
     ),

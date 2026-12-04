@@ -4,10 +4,10 @@ import { useRef, useState } from 'react'
 import {UiViewport, type ViewportMode} from './UiViewport.component'
 import { UiAnchor } from '@/ui-components/UiAnchor'
 import { UiModal } from '@/ui-components/UiModal'
-import { HealthBar } from '@/ui-components/HealthBar'
-import { LanguageSwitcher } from '@/ui-components/LanguageSwitcher'
-import { TimeProgress } from '@/ui-components/TimeProgress'
-import { Inventory } from '@/ui-components/Inventory'
+import { HealthBarComponent } from '@/ui-components/HealthBar'
+import { LanguageSwitcherComponent } from '@/ui-components/LanguageSwitcher'
+import { TimeProgressComponent } from '@/ui-components/TimeProgress'
+import { InventoryComponent } from '@/ui-components/Inventory'
 
 const meta: Meta<typeof UiViewport> = {
     title: 'Layout/UiViewport',
@@ -338,7 +338,7 @@ export const GameLayout: Story = {
                         onClick={() => setModalOpen(true)}
                         style={{ padding: '6px 12px', cursor: 'pointer', background: '#D99B47' }}
                     >
-                        Open Modal (Inventory)
+                        Open Modal (InventoryComponent)
                     </button>
                 </div>
 
@@ -355,26 +355,26 @@ export const GameLayout: Story = {
 
                         {/* HUD Anchors */}
                         <UiAnchor anchor="top-left" offsetX={12} offsetY={12}>
-                            <HealthBar currentHealth={75} showValue />
+                            <HealthBarComponent currentHealth={75} showValue />
                         </UiAnchor>
 
                         <UiAnchor anchor="top-center" offsetY={10}>
-                            <TimeProgress allTime={60} remainingTime={42} />
+                            <TimeProgressComponent allTime={60} remainingTime={42} />
                         </UiAnchor>
 
                         <UiAnchor anchor="top-right" offsetX={12} offsetY={12}>
-                            <LanguageSwitcher />
+                            <LanguageSwitcherComponent />
                         </UiAnchor>
 
                         <UiAnchor anchor="bottom-center" offsetY={12}>
-                            <Inventory items={[{ name: 'food', amount: 4, maxStackSize: 5 }]} />
+                            <InventoryComponent items={[{ name: 'food', amount: 4, maxStackSize: 5 }]} />
                         </UiAnchor>
 
                         {/* Modal Layer */}
                         <UiModal
                             open={isModalOpen}
                             onClose={() => setModalOpen(false)}
-                            ariaLabel="Modal Inventory Dialog"
+                            ariaLabel="Modal InventoryComponent Dialog"
                         >
                             <div
                                 style={{
@@ -389,7 +389,7 @@ export const GameLayout: Story = {
                                 }}
                             >
                                 <h3 style={{ margin: 0, color: '#F7E7CE' }}>Player Backpack</h3>
-                                <Inventory
+                                <InventoryComponent
                                     items={[
                                         { name: 'food', amount: 5, maxStackSize: 5 },
                                         { name: 'food', amount: 2, maxStackSize: 5 },

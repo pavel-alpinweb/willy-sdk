@@ -1,7 +1,7 @@
 import { type FC, useEffect } from 'react'
 import { useTranslation } from 'react-i18next'
 import { UiModal } from '@/ui-components/UiModal'
-import './GameResultsModal.scss'
+import './GameResultsModal.component.scss'
 
 export interface GameResultsModalProps {
     /**
@@ -64,7 +64,7 @@ function ResultStampIcon({ isWin }: { isWin: boolean }) {
     )
 }
 
-export const GameResultsModal: FC<GameResultsModalProps> = ({
+export const GameResultsModalComponent: FC<GameResultsModalProps> = ({
                                                                 isGameOver,
                                                                 isWin = false,
                                                                 message,
@@ -143,4 +143,4 @@ export const GameResultsModal: FC<GameResultsModalProps> = ({
     )
 }
 
-export default GameResultsModal
+export default GameResultsModalComponent

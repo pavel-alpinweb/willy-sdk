@@ -1,12 +1,12 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
 import { useEffect } from 'react'
-import { LanguageSwitcher } from './LanguageSwitcher'
+import { LanguageSwitcherComponent } from './LanguageSwitcher.component.tsx'
 import { changeLanguage } from '@/utils/localization.utils'
 
-const meta: Meta<typeof LanguageSwitcher> = {
-    title: 'Game Widgets/LanguageSwitcher',
-    component: LanguageSwitcher,
+const meta: Meta<typeof LanguageSwitcherComponent> = {
+    title: 'Game Widgets/LanguageSwitcherComponent',
+    component: LanguageSwitcherComponent,
     tags: ['autodocs'],
     parameters: {
         docs: {
@@ -38,10 +38,10 @@ const meta: Meta<typeof LanguageSwitcher> = {
 }
 
 export default meta
-type Story = StoryObj<typeof LanguageSwitcher>
+type Story = StoryObj<typeof LanguageSwitcherComponent>
 
 export const Default: Story = {
-    render: (args) => <LanguageSwitcher {...args} />,
+    render: (args) => <LanguageSwitcherComponent {...args} />,
 }
 
 export const InEnglish: Story = {
@@ -50,7 +50,7 @@ export const InEnglish: Story = {
             void changeLanguage('en')
         }, [])
 
-        return <LanguageSwitcher {...args} currentLanguage="en" />
+        return <LanguageSwitcherComponent {...args} currentLanguage="en" />
     },
 }
 
@@ -60,7 +60,7 @@ export const InRussian: Story = {
             void changeLanguage('ru')
         }, [])
 
-        return <LanguageSwitcher {...args} currentLanguage="ru" />
+        return <LanguageSwitcherComponent {...args} currentLanguage="ru" />
     },
 }
 

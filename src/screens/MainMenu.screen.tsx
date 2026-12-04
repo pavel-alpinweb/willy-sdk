@@ -1,7 +1,7 @@
 import { useNavigate } from 'react-router'
 import { useTranslation } from 'react-i18next'
 import { ROUTES } from '@/router/routes'
-import { LanguageSwitcher } from '@/ui-components/LanguageSwitcher'
+import { LanguageSwitcherComponent } from '@/ui-components/LanguageSwitcher'
 import LogoSvg from '@/assets/img/logo/logo.svg?react'
 import menuBackgroundUrl from '@/assets/img/backgrounds/menu.png'
 import './MainMenu.screen.scss'
@@ -23,7 +23,7 @@ export function MainMenuScreen() {
 
             {/* Переключатель языка в верхнем углу */}
             <header className="main-menu__header">
-                <LanguageSwitcher className="main-menu__language-switcher" />
+                <LanguageSwitcherComponent className="main-menu__language-switcher" />
             </header>
 
             {/* Центральный блок меню */}

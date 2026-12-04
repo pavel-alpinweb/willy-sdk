@@ -1,2 +1,2 @@
-export { PauseModal, default } from './PauseModal'
-export type { PauseModalProps } from './PauseModal'
+export { PauseModalComponent, default } from './PauseModal.component.tsx'
+export type { PauseModalProps } from './PauseModal.component.tsx'

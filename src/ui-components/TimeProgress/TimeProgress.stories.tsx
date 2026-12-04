@@ -1,10 +1,10 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, within } from 'storybook/test'
-import { TimeProgress } from './TimeProgress'
+import { TimeProgressComponent } from './TimeProgress.component.tsx'
 
-const meta: Meta<typeof TimeProgress> = {
-    title: 'Game Widgets/TimeProgress',
-    component: TimeProgress,
+const meta: Meta<typeof TimeProgressComponent> = {
+    title: 'Game Widgets/TimeProgressComponent',
+    component: TimeProgressComponent,
     tags: ['autodocs'],
     parameters: {
         docs: {
@@ -36,7 +36,7 @@ const meta: Meta<typeof TimeProgress> = {
 }
 
 export default meta
-type Story = StoryObj<typeof TimeProgress>
+type Story = StoryObj<typeof TimeProgressComponent>
 
 export const DayFullTime: Story = {
     args: {
