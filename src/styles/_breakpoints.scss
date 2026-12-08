@@ -2,6 +2,8 @@
 // Willy SDK — Mobile-First Breakpoints and Responsive Mixins
 // ============================================================================
 
+@use 'sass:map';
+
 $breakpoint-small: 480px;
 $breakpoint-tablet: 768px;
 $breakpoint-desktop: 1024px;
@@ -16,8 +18,8 @@ $breakpoints: (
 
 // Mobile-first expansion mixin
 @mixin breakpoint($name) {
-  @if map-has-key($breakpoints, $name) {
-    $width: map-get($breakpoints, $name);
+  @if map.has-key($breakpoints, $name) {
+    $width: map.get($breakpoints, $name);
     @media (min-width: #{$width}) {
       @content;
     }
