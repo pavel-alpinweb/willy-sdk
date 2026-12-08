@@ -19,8 +19,8 @@ export interface DragonBonesAssetPaths {
 }
 
 export interface DragonBonesRawAssets {
-    skeData: unknown
-    texData: unknown
+    skeData: string | object
+    texData: string | object
     texImage: Texture
 }
 
@@ -48,8 +48,8 @@ export const animationComposition = {
      */
     async preloadAssets(paths: DragonBonesAssetPaths): Promise<DragonBonesRawAssets> {
         const [skeData, texData, texImage] = await Promise.all([
-            Assets.load<unknown>(paths.ske),
-            Assets.load<unknown>(paths.texJson),
+            Assets.load<string | object>(paths.ske),
+            Assets.load<string | object>(paths.texJson),
             Assets.load<Texture>(paths.texPng),
         ])
 
@@ -161,12 +161,12 @@ export const animationComposition = {
         const dispatcher = eventDispatcher ?? display
 
         if (dispatcher && typeof dispatcher.addDBEventListener === 'function') {
-            dispatcher.addDBEventListener(EventObject.COMPLETE, handleEvent)
+            dispatcher.addDBEventListener(EventObject.COMPLETE, handleEvent, dispatcher)
         }
 
         const cleanup = (): void => {
             if (dispatcher && handleEvent && typeof dispatcher.removeDBEventListener === 'function') {
-                dispatcher.removeDBEventListener(EventObject.COMPLETE, handleEvent)
+                dispatcher.removeDBEventListener(EventObject.COMPLETE, handleEvent, dispatcher)
                 handleEvent = null
             }
         }
@@ -194,6 +194,6 @@ export const animationComposition = {
         }
 
         // destroy() уничтожает контейнер PixiJS и его дочерние узлы
-        display.destroy({ children: true })
+        display.destroy()
     },
 }

@@ -7,18 +7,21 @@ import '@/index.scss'
 
 export default definePreview({
     addons: [addonA11y(), addonDocs()],
+    initialGlobals: {
+        locale: DEFAULT_LANGUAGE,
+        viewport: 'mobile1',
+    },
     globalTypes: {
         locale: {
             name: 'Locale',
             description: 'Internationalization locale',
-            defaultValue: DEFAULT_LANGUAGE,
             toolbar: {
+                title: 'Locale',
                 icon: 'globe',
                 items: SUPPORTED_LANGUAGES.map((lang) => ({
                     value: lang,
                     title: lang.toUpperCase(),
                 })),
-                showName: true,
             },
         },
     },
@@ -36,9 +39,6 @@ export default definePreview({
         },
     ],
     parameters: {
-        viewport: {
-            defaultViewport: 'mobile1',
-        },
         controls: {
             matchers: {
                 color: /(background|color)$/i,
