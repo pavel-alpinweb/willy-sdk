@@ -9,125 +9,103 @@ export const InputEvents = Object.freeze({
     PointerDown: 'PointerDown',
     PointerUp: 'PointerUp',
     PointerMove: 'PointerMove',
-    Resize: 'Resize'
+    Resize: 'Resize',
 } as const);
 
-export type InputEvent = (typeof InputEvents)[keyof typeof InputEvents];
+export type InputEvent = typeof InputEvents[keyof typeof InputEvents];
 
-export interface IDOMEventUtil {
-    on<K extends keyof WindowEventMap>(
-        domContainer: Window,
-        domEventName: K,
-        callback: (event: WindowEventMap[K]) => void
-    ): void;
-    on<K extends keyof DocumentEventMap>(
-        domContainer: Document,
-        domEventName: K,
-        callback: (event: DocumentEventMap[K]) => void
-    ): void;
-    on<K extends keyof HTMLElementEventMap>(
-        domContainer: HTMLElement,
-        domEventName: K,
-        callback: (event: HTMLElementEventMap[K]) => void
-    ): void;
-    on(domContainer: EventTarget, domEventName: string, callback: EventListenerOrEventListenerObject): void;
-    removeAllListeners(): void;
-}
-
-export interface IEventManager<TEvent = unknown, TEventName extends string = InputEvent | (string & {})> {
-    registerInbox(eventBoxName: string, ...eventNames: TEventName[]): void;
-    pushEvent(eventName: TEventName, event: TEvent): void;
-    hasEvent(eventBoxName: string, eventName: TEventName): boolean;
-    pullEvent<T extends TEvent = TEvent>(eventBoxName: string, eventName: TEventName): T | null;
-    clearEvent(eventBoxName: string, eventName: TEventName): void;
-    clearEventForAll(eventName: TEventName): void;
+export interface IEventManager<TEvent extends string = InputEvent> {
+    registerInbox(eventBoxName: string, ...eventNames: TEvent[]): void;
+    unregisterInbox(eventBoxName: string): void;
+    pushEvent<TPayload = unknown>(eventName: TEvent, event: TPayload): void;
+    hasEvent(eventBoxName: string, eventName: TEvent): boolean;
+    pullEvent<TPayload = unknown>(eventBoxName: string, eventName: TEvent): TPayload | null;
+    clearEvent(eventBoxName: string, eventName: TEvent): void;
+    clearEventForAll(eventName: TEvent): void;
+    clearAllEvents(): void;
     clearAll(): void;
 }
 
-export class DOMEventUtil implements IDOMEventUtil {
-    private domEventsAbortController: AbortController;
-
-    constructor() {
-        this.domEventsAbortController = new AbortController();
-    }
-
-    on<K extends keyof WindowEventMap>(
-        domContainer: Window,
-        domEventName: K,
-        callback: (event: WindowEventMap[K]) => void
-    ): void;
-    on<K extends keyof DocumentEventMap>(
-        domContainer: Document,
-        domEventName: K,
-        callback: (event: DocumentEventMap[K]) => void
-    ): void;
-    on<K extends keyof HTMLElementEventMap>(
-        domContainer: HTMLElement,
-        domEventName: K,
-        callback: (event: HTMLElementEventMap[K]) => void
-    ): void;
-    on(domContainer: EventTarget, domEventName: string, callback: EventListenerOrEventListenerObject): void;
-    on(
-        domContainer: EventTarget,
-        domEventName: string,
-        callback: EventListenerOrEventListenerObject | ((event: never) => void)
-    ): void {
-        domContainer.addEventListener(domEventName, callback as EventListenerOrEventListenerObject, {
-            signal: this.domEventsAbortController.signal
-        });
-    }
-
-    removeAllListeners(): void {
-        this.domEventsAbortController.abort();
-        this.domEventsAbortController = new AbortController();
-    }
-}
-
-export class EventManager<TEvent = unknown, TEventName extends string = InputEvent | (string & {})>
-    implements IEventManager<TEvent, TEventName> {
-    private eventToInputBoxes: Record<string, Record<string, TEvent | null>> = {};
+export class EventManager<TEvent extends string = InputEvent> implements IEventManager<TEvent> {
+    private eventToInputBoxes: Partial<Record<TEvent, Record<string, unknown>>> = {};
 
     constructor() {
         this.clearAll();
     }
 
-    registerInbox(eventBoxName: string, ...eventNames: TEventName[]): void {
+    public registerInbox(eventBoxName: string, ...eventNames: TEvent[]): void {
         for (const eventName of eventNames) {
             const inputBoxes = (this.eventToInputBoxes[eventName] ??= {});
             inputBoxes[eventBoxName] = null;
         }
     }
 
-    pushEvent(eventName: TEventName, event: TEvent): void {
-        const inputBoxes = (this.eventToInputBoxes[eventName] ??= {});
-        Object.keys(inputBoxes).forEach(eventBoxName => inputBoxes[eventBoxName] = event);
+    public unregisterInbox(eventBoxName: string): void {
+        for (const [eventName, inputBoxes] of Object.entries(this.eventToInputBoxes) as [
+            TEvent,
+                Record<string, unknown> | undefined,
+        ][]) {
+            if (!inputBoxes) continue;
+
+            delete inputBoxes[eventBoxName];
+            if (Object.keys(inputBoxes).length === 0) {
+                delete this.eventToInputBoxes[eventName];
+            }
+        }
     }
 
-    hasEvent(eventBoxName: string, eventName: TEventName): boolean {
+    public pushEvent<TPayload = unknown>(eventName: TEvent, event: TPayload): void {
         const inputBoxes = this.eventToInputBoxes[eventName];
-        return Boolean(inputBoxes && inputBoxes[eventBoxName] != null);
+        if (inputBoxes) {
+            Object.keys(inputBoxes).forEach((eventBoxName) => {
+                inputBoxes[eventBoxName] = event;
+            });
+        }
     }
 
-    pullEvent<T extends TEvent = TEvent>(eventBoxName: string, eventName: TEventName): T | null {
+    public hasEvent(eventBoxName: string, eventName: TEvent): boolean {
+        const inputBoxes = this.eventToInputBoxes[eventName];
+        return inputBoxes?.[eventBoxName] != null;
+    }
+
+    public pullEvent<TPayload = unknown>(eventBoxName: string, eventName: TEvent): TPayload | null {
         const inputBoxes = this.eventToInputBoxes[eventName];
         if (!inputBoxes) return null;
 
-        const result = inputBoxes[eventBoxName];
+        const result = (inputBoxes[eventBoxName] as TPayload | null) ?? null;
         inputBoxes[eventBoxName] = null;
-        return (result as T | null | undefined) ?? null;
+        return result;
     }
 
-    clearEvent(eventBoxName: string, eventName: TEventName): void {
+    public clearEvent(eventBoxName: string, eventName: TEvent): void {
         const inputBoxes = this.eventToInputBoxes[eventName];
-        if (inputBoxes) inputBoxes[eventBoxName] = null;
+        if (inputBoxes) {
+            inputBoxes[eventBoxName] = null;
+        }
     }
 
-    clearEventForAll(eventName: TEventName): void {
+    public clearEventForAll(eventName: TEvent): void {
         const inputBoxes = this.eventToInputBoxes[eventName];
-        if (inputBoxes) Object.keys(inputBoxes).forEach(eventBoxName => inputBoxes[eventBoxName] = null);
+        if (inputBoxes) {
+            Object.keys(inputBoxes).forEach((eventBoxName) => {
+                inputBoxes[eventBoxName] = null;
+            });
+        }
     }
 
-    clearAll(): void {
+    public clearAllEvents(): void {
+        for (const inputBoxes of Object.values(this.eventToInputBoxes) as (
+            | Record<string, unknown>
+            | undefined
+            )[]) {
+            if (!inputBoxes) continue;
+            Object.keys(inputBoxes).forEach((eventBoxName) => {
+                inputBoxes[eventBoxName] = null;
+            });
+        }
+    }
+
+    public clearAll(): void {
         this.eventToInputBoxes = {};
     }
 }

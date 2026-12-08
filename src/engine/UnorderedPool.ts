@@ -1,6 +1,13 @@
+export interface IPoolManager {
+    acquire<T extends object>(type: string, factoryCallback: () => T): T;
+    release<T extends object>(type: string, item: T): boolean;
+    forEachUsed<T extends object>(type: string, callback: (item: T, index: number) => void): void;
+    copyUsedItemsTo<T extends object>(typeOrTypes: string | readonly string[], targetArray: T[]): void;
+}
+
 export interface IUnorderedPool<T extends object> {
     acquire(factoryCallback: () => T): T;
-    release(item: T | null | undefined): boolean;
+    release(item: T): boolean;
     getUsed(index: number): T | undefined;
     getCountUsedItems(): number;
     getCountUnusedItems(): number;
@@ -9,67 +16,113 @@ export interface IUnorderedPool<T extends object> {
     copyUsedItemsTo(targetArray: T[]): void;
 }
 
-type IndexedObject = Record<symbol, number>;
-
 export interface IDenseArray<T extends object> {
-    addLast(item: T | null | undefined): boolean;
-    quickRemove(item: T | null | undefined): boolean;
+    addLast(item: T): boolean;
+    quickRemove(item: T): boolean;
     clear(): void;
     get(index: number): T | undefined;
     forEach(callback: (item: T, index: number) => void): void;
     getSize(): number;
-    contain(item: T | null | undefined): boolean;
+    contain(item: T): boolean;
     copyTo(targetArray: T[]): void;
 }
 
+export class PoolManager implements IPoolManager {
+    #allPools: Record<string, IUnorderedPool<object> | undefined>;
+
+    constructor() {
+        this.#allPools = {};
+    }
+
+    public acquire<T extends object>(type: string, factoryCallback: () => T): T {
+        const pool = (this.#allPools[type] ??=
+            new UnorderedPool<T>() as unknown as IUnorderedPool<object>) as unknown as IUnorderedPool<T>;
+        return pool.acquire(factoryCallback);
+    }
+
+    public release<T extends object>(type: string, item: T): boolean {
+        return this.#allPools[type]?.release(item) ?? false;
+    }
+
+    public forEachUsed<T extends object>(type: string, callback: (item: T, index: number) => void): void {
+        (this.#allPools[type] as unknown as IUnorderedPool<T> | undefined)?.forEachUsed(callback);
+    }
+
+    public copyUsedItemsTo<T extends object>(
+        typeOrTypes: string | readonly string[],
+        targetArray: T[],
+    ): void {
+        if (typeof typeOrTypes === 'string') {
+            (this.#allPools[typeOrTypes] as unknown as IUnorderedPool<T> | undefined)?.copyUsedItemsTo(
+                targetArray,
+            );
+        } else {
+            for (const type of typeOrTypes) {
+                (this.#allPools[type] as unknown as IUnorderedPool<T> | undefined)?.copyUsedItemsTo(
+                    targetArray,
+                );
+            }
+        }
+    }
+}
 
 export class UnorderedPool<T extends object> implements IUnorderedPool<T> {
-    readonly #usedItems: IDenseArray<T> = new DenseArray<T>();
-    readonly #unusedItems: T[] = [];
+    #usedItems: IDenseArray<T>;
+    #unusedItems: T[];
 
-    acquire(factoryCallback: () => T): T {
+    constructor() {
+        this.#usedItems = new DenseArray<T>();
+        this.#unusedItems = [];
+    }
+
+    public acquire(factoryCallback: () => T): T {
         const item = this.#unusedItems.pop() ?? factoryCallback();
         this.#usedItems.addLast(item);
         return item;
     }
 
-    release(item: T | null | undefined): boolean {
+    public release(item: T): boolean {
         const itemExist = this.#usedItems.quickRemove(item);
-        if (itemExist) this.#unusedItems.push(item!);
+        if (itemExist) this.#unusedItems.push(item);
         return itemExist;
     }
 
-    getUsed(index: number): T | undefined {
+    public getUsed(index: number): T | undefined {
         return this.#usedItems.get(index);
     }
 
-    getCountUsedItems(): number {
+    public getCountUsedItems(): number {
         return this.#usedItems.getSize();
     }
 
-    getCountUnusedItems(): number {
+    public getCountUnusedItems(): number {
         return this.#unusedItems.length;
     }
 
-    getCountAllItems(): number {
+    public getCountAllItems(): number {
         return this.#usedItems.getSize() + this.#unusedItems.length;
     }
 
-    forEachUsed(callback: (item: T, index: number) => void): void {
+    public forEachUsed(callback: (item: T, index: number) => void): void {
         this.#usedItems.forEach(callback);
     }
 
-    copyUsedItemsTo(targetArray: T[]): void {
+    public copyUsedItemsTo(targetArray: T[]): void {
         this.#usedItems.copyTo(targetArray);
     }
 }
 
 export class DenseArray<T extends object> implements IDenseArray<T> {
-    readonly #innerArray: T[] = [];
-    readonly #indexInArray: symbol = Symbol('indexInArray');
+    #innerArray: T[];
+    readonly #indexInArray: symbol;
 
-    addLast(item: T | null | undefined): boolean {
-        if(item && !this.contain(item)) {
+    constructor() {
+        this.#innerArray = [];
+        this.#indexInArray = Symbol('indexInArray');
+    }
+
+    public addLast(item: T): boolean {
+        if (item && !this.contain(item)) {
             this.#setItemIndex(item, this.#innerArray.length);
             this.#innerArray.push(item);
             return true;
@@ -77,50 +130,50 @@ export class DenseArray<T extends object> implements IDenseArray<T> {
         return false;
     }
 
-    quickRemove(item: T | null | undefined): boolean {
-        if(this.contain(item)) {
-            const itemIndex = this.#getItemIndex(item!);
-            const lastItem = this.#innerArray.at(-1);
-            this.#setItemIndex(lastItem!, itemIndex);
-            this.#innerArray[itemIndex] = lastItem!;
+    public quickRemove(item: T): boolean {
+        if (this.contain(item)) {
+            const itemIndex = this.#getItemIndex(item)!;
+            const lastItem = this.#innerArray.at(-1)!;
+            this.#setItemIndex(lastItem, itemIndex);
+            this.#innerArray[itemIndex] = lastItem;
             this.#innerArray.pop();
             return true;
         }
         return false;
     }
 
-    clear(): void {
+    public clear(): void {
         this.#innerArray.length = 0;
     }
 
-    get(index: number): T | undefined {
+    public get(index: number): T | undefined {
         return this.#innerArray[index];
     }
 
-    forEach(callback: (item: T, index: number) => void): void {
-        for(let i = this.#innerArray.length - 1; i >= 0; i--) {
+    public forEach(callback: (item: T, index: number) => void): void {
+        for (let i = this.#innerArray.length - 1; i >= 0; i--) {
             callback(this.#innerArray[i], i);
         }
     }
 
-    getSize(): number {
+    public getSize(): number {
         return this.#innerArray.length;
     }
 
-    contain(item: T | null | undefined): boolean {
-        return item != null && this.#innerArray[this.#getItemIndex(item)] === item;
+    public contain(item: T): boolean {
+        const index = this.#getItemIndex(item);
+        return Boolean(item) && index !== undefined && this.#innerArray[index] === item;
     }
 
-    copyTo(targetArray: T[]): void {
+    public copyTo(targetArray: T[]): void {
         targetArray.push(...this.#innerArray);
     }
 
-
-    #getItemIndex(item: T): number {
-        return (item as IndexedObject)[this.#indexInArray];
+    #getItemIndex(item: T): number | undefined {
+        return (item as Record<symbol, number | undefined>)[this.#indexInArray];
     }
 
     #setItemIndex(item: T, index: number): void {
-        (item as IndexedObject)[this.#indexInArray] = index;
+        (item as Record<symbol, number | undefined>)[this.#indexInArray] = index;
     }
 }
