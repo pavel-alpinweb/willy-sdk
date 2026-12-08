@@ -44,7 +44,7 @@ export interface GroupedObjLayerData extends ObjLayerData {
     objectsMap: Record<string, TiledObjectData[]>;
 }
 
-export interface TiledMapParser {
+export interface ITiledParser {
     getTileLayer(mapName: string, layerName: string): TileLayerData;
     getObjLayer(mapName: string, layerName: string): ObjLayerData;
     getObjLayerThenGroup(mapName: string, layerName: string, key: string): GroupedObjLayerData;
@@ -117,7 +117,7 @@ interface RawTiledMap {
 
 type LayerCache = Record<string, Record<string, TileLayerData | ObjLayerData>>;
 
-export class TiledParser implements TiledMapParser {
+export class TiledParser implements ITiledParser {
     private readonly cache: LayerCache;
 
     constructor() {
