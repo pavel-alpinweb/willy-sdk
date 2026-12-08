@@ -1,4 +1,4 @@
-import { Vector } from './vector';
+import {type IVector, Vector} from './Vector';
 import * as MathUtil from './mathUtil';
 
 export interface ICameraConfig {
@@ -36,7 +36,7 @@ interface ICameraBounds {
 }
 
 export class Camera implements ICamera {
-    private readonly offsetVector: Vector;
+    private readonly offsetVector: IVector;
     private targetGlobalPixelX: number = 0;
     private targetGlobalPixelY: number = 0;
     private readonly deadZoneLeftIndent: number;

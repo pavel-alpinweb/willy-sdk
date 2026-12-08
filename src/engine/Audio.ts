@@ -1,4 +1,4 @@
-import { Howl, Howler, HowlOptions } from 'howler';
+import { Howl, Howler, type HowlOptions } from 'howler';
 
 export const onLimitPolicies = Object.freeze({
     reject: 'reject',

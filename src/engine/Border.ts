@@ -1,4 +1,4 @@
-import { ISizeUnitsConverter } from './SizeUnitsConverter';
+import type { ISizeUnitsConverter } from './SizeUnitsConverter';
 
 export interface IBorder {
     readonly chunkTop: number;

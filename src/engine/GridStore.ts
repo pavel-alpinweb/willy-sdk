@@ -1,5 +1,5 @@
-import { IBorder } from './Border';
-import { ISizeUnitsConverter } from './SizeUnitsConverter';
+import { type IBorder } from './Border';
+import { type ISizeUnitsConverter } from './SizeUnitsConverter';
 
 export interface IShiftBorderResult<TObj = unknown, TTile = unknown> {
     newBorder: IBorder;
