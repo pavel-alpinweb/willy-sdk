@@ -1,4 +1,52 @@
 {
+  "img": {
+    "worker": {
+      "key": "worker",
+      "filePath": "static/animations/worker/Worker_tex.png"
+    }
+  },
+  "shaders": {
+    "ambientLighting": {
+      "key": "ambientLighting",
+      "filePath": "static/shaders/ambient-and-point-lighting.glsl"
+    }
+  },
+  "audio": {
+    "myAmbient": {
+      "key": "myAmbient",
+      "filePath": "static/sounds/myAmbient.mp3",
+      "volume": 1,
+      "loop": true,
+      "pitchJitter": 0.08,
+      "concurrency": {
+        "maxInstances": 1,
+        "onLimit": "reject",
+        "cooldownInMs": 0
+      }
+    },
+    "simpleSound": {
+      "key": "simpleSound",
+      "filePath": "static/sounds/simpleSound.mp3",
+      "volume": 0.5,
+      "loop": false,
+      "pitchJitter": 0.1,
+      "concurrency": {
+        "maxInstances": 3,
+        "onLimit": "replaceQuietest",
+        "cooldownInMs": 60
+      },
+      "3d": {
+        "maxDistanceInPixel": 800
+      }
+    }
+  },
+  "tiledMaps": {
+    "myMap": {
+      "key": "myMap",
+      "filePath": "tiled/myMap.json"
+    }
+  },
+
   "inventory": {
     "maxSize": 4,
     "items": {

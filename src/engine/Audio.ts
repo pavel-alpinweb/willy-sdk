@@ -1,12 +1,12 @@
 import { Howl, Howler, type HowlOptions } from 'howler';
 
-export const onLimitPolicies = Object.freeze({
+const onLimitPolicies = Object.freeze({
     reject: 'reject',
     replaceOldest: 'replaceOldest',
     replaceQuietest: 'replaceQuietest'
 } as const);
 
-export type OnLimitPolicy = (typeof onLimitPolicies)[keyof typeof onLimitPolicies];
+type OnLimitPolicy = (typeof onLimitPolicies)[keyof typeof onLimitPolicies];
 
 export interface IAudioConcurrencyConfig {
     maxInstances: number;

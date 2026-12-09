@@ -2,11 +2,11 @@ import Matter from 'matter-js';
 import { DenseArray } from './UnorderedPool';
 import { Vector } from './Vector';
 
-export interface IPositionAndOffset {
+type IPositionAndOffset = {
     x: number;
     y: number;
     offset: Vector;
-}
+};
 
 export interface IColliderBody<TOwner = unknown, TGroup extends string = string> extends Matter.Body {
     positionAndOffset: IPositionAndOffset;
@@ -14,7 +14,7 @@ export interface IColliderBody<TOwner = unknown, TGroup extends string = string>
     groupName?: TGroup;
 }
 
-export type CollisionHandler<TOwner1 = any, TOwner2 = any> = (
+export type CollisionHandler<TOwner1 = unknown, TOwner2 = unknown> = (
     owner1: TOwner1,
     owner2: TOwner2
 ) => void;

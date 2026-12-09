@@ -10,30 +10,30 @@ export const InputEvents = Object.freeze({
     PointerUp: 'PointerUp',
     PointerMove: 'PointerMove',
     Resize: 'Resize',
-} as const);
+});
 
-export type InputEvent = typeof InputEvents[keyof typeof InputEvents];
+export type InputEventName = (typeof InputEvents)[keyof typeof InputEvents];
 
-export interface IEventManager<TEvent extends string = InputEvent> {
-    registerInbox(eventBoxName: string, ...eventNames: TEvent[]): void;
+export interface IEventManager<TEventName extends string = InputEventName> {
+    registerInbox(eventBoxName: string, ...eventNames: TEventName[]): void;
     unregisterInbox(eventBoxName: string): void;
-    pushEvent<TPayload = unknown>(eventName: TEvent, event: TPayload): void;
-    hasEvent(eventBoxName: string, eventName: TEvent): boolean;
-    pullEvent<TPayload = unknown>(eventBoxName: string, eventName: TEvent): TPayload | null;
-    clearEvent(eventBoxName: string, eventName: TEvent): void;
-    clearEventForAll(eventName: TEvent): void;
+    pushEvent<TPayload = unknown>(eventName: TEventName, event: TPayload): void;
+    hasEvent(eventBoxName: string, eventName: TEventName): boolean;
+    pullEvent<TPayload = unknown>(eventBoxName: string, eventName: TEventName): TPayload | null;
+    clearEvent(eventBoxName: string, eventName: TEventName): void;
+    clearEventForAll(eventName: TEventName): void;
     clearAllEvents(): void;
     clearAll(): void;
 }
 
-export class EventManager<TEvent extends string = InputEvent> implements IEventManager<TEvent> {
-    private eventToInputBoxes: Partial<Record<TEvent, Record<string, unknown>>> = {};
+export class EventManager<TEventName extends string = InputEventName> implements IEventManager<TEventName> {
+    private eventToInputBoxes: Partial<Record<TEventName, Record<string, unknown>>> = {};
 
     constructor() {
         this.clearAll();
     }
 
-    public registerInbox(eventBoxName: string, ...eventNames: TEvent[]): void {
+    public registerInbox(eventBoxName: string, ...eventNames: TEventName[]): void {
         for (const eventName of eventNames) {
             const inputBoxes = (this.eventToInputBoxes[eventName] ??= {});
             inputBoxes[eventBoxName] = null;
@@ -42,11 +42,10 @@ export class EventManager<TEvent extends string = InputEvent> implements IEventM
 
     public unregisterInbox(eventBoxName: string): void {
         for (const [eventName, inputBoxes] of Object.entries(this.eventToInputBoxes) as [
-            TEvent,
+            TEventName,
                 Record<string, unknown> | undefined,
         ][]) {
             if (!inputBoxes) continue;
-
             delete inputBoxes[eventBoxName];
             if (Object.keys(inputBoxes).length === 0) {
                 delete this.eventToInputBoxes[eventName];
@@ -54,42 +53,45 @@ export class EventManager<TEvent extends string = InputEvent> implements IEventM
         }
     }
 
-    public pushEvent<TPayload = unknown>(eventName: TEvent, event: TPayload): void {
+    public pushEvent<TPayload = unknown>(eventName: TEventName, event: TPayload): void {
         const inputBoxes = this.eventToInputBoxes[eventName];
-        if (inputBoxes) {
-            Object.keys(inputBoxes).forEach((eventBoxName) => {
-                inputBoxes[eventBoxName] = event;
-            });
+        if (!inputBoxes) return;
+
+        for (const eventBoxName of Object.keys(inputBoxes)) {
+            inputBoxes[eventBoxName] = event;
         }
     }
 
-    public hasEvent(eventBoxName: string, eventName: TEvent): boolean {
+    public hasEvent(eventBoxName: string, eventName: TEventName): boolean {
         const inputBoxes = this.eventToInputBoxes[eventName];
-        return inputBoxes?.[eventBoxName] != null;
+        return Boolean(inputBoxes && inputBoxes[eventBoxName] != null);
     }
 
-    public pullEvent<TPayload = unknown>(eventBoxName: string, eventName: TEvent): TPayload | null {
+    public pullEvent<TPayload = unknown>(
+        eventBoxName: string,
+        eventName: TEventName
+    ): TPayload | null {
         const inputBoxes = this.eventToInputBoxes[eventName];
-        if (!inputBoxes) return null;
+        if (!inputBoxes || !(eventBoxName in inputBoxes)) return null;
 
         const result = (inputBoxes[eventBoxName] as TPayload | null) ?? null;
         inputBoxes[eventBoxName] = null;
         return result;
     }
 
-    public clearEvent(eventBoxName: string, eventName: TEvent): void {
+    public clearEvent(eventBoxName: string, eventName: TEventName): void {
         const inputBoxes = this.eventToInputBoxes[eventName];
-        if (inputBoxes) {
+        if (inputBoxes && eventBoxName in inputBoxes) {
             inputBoxes[eventBoxName] = null;
         }
     }
 
-    public clearEventForAll(eventName: TEvent): void {
+    public clearEventForAll(eventName: TEventName): void {
         const inputBoxes = this.eventToInputBoxes[eventName];
-        if (inputBoxes) {
-            Object.keys(inputBoxes).forEach((eventBoxName) => {
-                inputBoxes[eventBoxName] = null;
-            });
+        if (!inputBoxes) return;
+
+        for (const eventBoxName of Object.keys(inputBoxes)) {
+            inputBoxes[eventBoxName] = null;
         }
     }
 
@@ -99,9 +101,9 @@ export class EventManager<TEvent extends string = InputEvent> implements IEventM
             | undefined
             )[]) {
             if (!inputBoxes) continue;
-            Object.keys(inputBoxes).forEach((eventBoxName) => {
+            for (const eventBoxName of Object.keys(inputBoxes)) {
                 inputBoxes[eventBoxName] = null;
-            });
+            }
         }
     }
 

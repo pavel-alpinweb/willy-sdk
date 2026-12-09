@@ -1,8 +1,8 @@
 export interface IPoolManager {
-    acquire<T extends object>(type: string, factoryCallback: () => T): T;
-    release<T extends object>(type: string, item: T): boolean;
-    forEachUsed<T extends object>(type: string, callback: (item: T, index: number) => void): void;
-    copyUsedItemsTo<T extends object>(typeOrTypes: string | readonly string[], targetArray: T[]): void;
+    acquire(type: string, factoryCallback: () => unknown): unknown;
+    release(type: string, item: unknown): boolean;
+    forEachUsed(type: string, callback: (item: unknown, index: number) => void): void;
+    copyUsedItemsTo(typeOrTypes: string | readonly string[], targetArray: unknown[]): void;
 }
 
 export interface IUnorderedPool<T extends object> {

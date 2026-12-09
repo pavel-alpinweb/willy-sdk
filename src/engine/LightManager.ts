@@ -1,37 +1,24 @@
-import {Assets, Container, defaultFilterVert, Filter, type Renderer, RenderTexture, Sprite,} from 'pixi.js';
-import { dayPhases } from './Calendar';
+import { Assets, Container, defaultFilterVert, Filter, RenderTexture, Sprite, type ColorSource, type Renderer } from 'pixi.js';
+import { type ICalendar, dayPhases } from './Calendar';
+import { type IBorder } from './Border';
+import { type ICamera } from './Camera';
 
 export type DayPhase = (typeof dayPhases)[keyof typeof dayPhases];
 
-export interface ITimeConfig {
-    morningPhaseTransitionFraction: number;
-    afternoonPhaseTransitionFraction: number;
-    eveningPhaseTransitionFraction: number;
-    nightPhaseTransitionFraction: number;
-}
-
-export interface IBorder {
-    readonly pixelLeft: number;
-    readonly pixelTop: number;
-    localPixelXFromGlobalPixelX(globalX: number): number;
-    localPixelYFromGlobalPixelY(globalY: number): number;
-}
-
-export interface ICamera {
-    toViewportPixelX(worldPixelX: number): number;
-    toViewportPixelY(worldPixelY: number): number;
-    getScale(): number;
-}
-
-export interface ICalendar {
-    getCurrentPhase(): DayPhase;
-    getCurrentPhaseProgress(): number;
-}
-
-interface ITimeUniforms {
-    uIntensity: number;
-    uDayPhase: number;
-    uLocalLightStrength: number;
+export interface ILightManagerConfig {
+    time: {
+        morningPhaseTransitionFraction: number;
+        afternoonPhaseTransitionFraction: number;
+        eveningPhaseTransitionFraction: number;
+        nightPhaseTransitionFraction: number;
+    };
+    shaders: {
+        ambientLighting: { key: string };
+        dungeonLighting: { key: string };
+    };
+    img: {
+        pointLightTexture: { key: string };
+    };
 }
 
 export interface ILightManager {
@@ -39,48 +26,31 @@ export interface ILightManager {
     disableAmbientLighting(): void;
     enableDungeonLighting(): void;
     disableDungeonLighting(): void;
-    createLightPointSprite(radius: number, color: string): Sprite;
+
+    createLightPointSprite(radius: number, color: ColorSource): Sprite;
     registerLightPointSprite(lightPointSprite: Sprite | null | undefined): void;
     unregisterLightPointSprite(lightPointSprite: Sprite | null | undefined): void;
     setLightPointPosition(lightPointSprite: Sprite, x: number, y: number, border: IBorder): void;
     updateLightPointContainerTransform(camera: ICamera, border: IBorder): void;
     resizePointLightingTexture(viewportWidth: number, viewportHeight: number): void;
+
     updateAmbientLighting(calendar: ICalendar, renderer: Renderer): void;
     updateDungeonLighting(renderer: Renderer): void;
 }
 
 export class LightManager implements ILightManager {
-    public static readonly ambientLightingCode = 'ambientLightingCode';
-    public static readonly dungeonLightingCode = 'dungeonLightingCode';
-    public static readonly pointLightTexture = 'point_light_texture';
-
-    public static async loadShaders(): Promise<void> {
-        await Assets.load({
-            alias: LightManager.ambientLightingCode,
-            src: 'shaders/ambient-and-point-lighting.glsl',
-            parser: 'text',
-        });
-        await Assets.load({
-            alias: LightManager.dungeonLightingCode,
-            src: 'shaders/dungeon-and-point-lighting.glsl',
-            parser: 'text',
-        });
-    }
-
-    public static async loadTextures(): Promise<void> {
-        await Assets.load({
-            alias: LightManager.pointLightTexture,
-            src: 'img/point_light_texture.png',
-        });
-    }
-
-    private resolution: number;
+    private readonly resolution: number;
     private viewportWidth: number;
     private viewportHeight: number;
+
     private readonly morningPhaseTransitionFraction: number;
     private readonly afternoonPhaseTransitionFraction: number;
     private readonly eveningPhaseTransitionFraction: number;
     private readonly nightPhaseTransitionFraction: number;
+
+    private readonly ambientLightingShaderKey: string;
+    private readonly dungeonLightingShaderKey: string;
+    private readonly pointLightTextureKey: string;
 
     private lightPointContainer!: Container;
     private lightPointTexture!: RenderTexture;
@@ -92,15 +62,20 @@ export class LightManager implements ILightManager {
         viewportHeight: number,
         resolution: number,
         targetContainer: Container,
-        timeConfig: ITimeConfig,
+        config: ILightManagerConfig
     ) {
         this.resolution = resolution;
         this.viewportWidth = viewportWidth;
         this.viewportHeight = viewportHeight;
-        this.morningPhaseTransitionFraction = timeConfig.morningPhaseTransitionFraction;
-        this.afternoonPhaseTransitionFraction = timeConfig.afternoonPhaseTransitionFraction;
-        this.eveningPhaseTransitionFraction = timeConfig.eveningPhaseTransitionFraction;
-        this.nightPhaseTransitionFraction = timeConfig.nightPhaseTransitionFraction;
+
+        this.morningPhaseTransitionFraction = config.time.morningPhaseTransitionFraction;
+        this.afternoonPhaseTransitionFraction = config.time.afternoonPhaseTransitionFraction;
+        this.eveningPhaseTransitionFraction = config.time.eveningPhaseTransitionFraction;
+        this.nightPhaseTransitionFraction = config.time.nightPhaseTransitionFraction;
+
+        this.ambientLightingShaderKey = config.shaders.ambientLighting.key;
+        this.dungeonLightingShaderKey = config.shaders.dungeonLighting.key;
+        this.pointLightTextureKey = config.img.pointLightTexture.key;
 
         this.#prepareGlobalLighting(targetContainer);
     }
@@ -123,8 +98,8 @@ export class LightManager implements ILightManager {
         this.lightPointContainer?.removeChildren();
     }
 
-    public createLightPointSprite(radius: number, color: string): Sprite {
-        const light = new Sprite(Assets.get(LightManager.pointLightTexture));
+    public createLightPointSprite(radius: number, color: ColorSource): Sprite {
+        const light = new Sprite(Assets.get(this.pointLightTextureKey));
         light.anchor.set(0.5, 0.5);
         light.blendMode = 'screen';
         light.width = radius * 2;
@@ -166,8 +141,9 @@ export class LightManager implements ILightManager {
 
     public updateAmbientLighting(calendar: ICalendar, renderer: Renderer): void {
         this.#updateGlobalLightShader(calendar);
-        const { uLocalLightStrength } = this.ambientLightingShader.resources.timeUniforms
-            .uniforms as ITimeUniforms;
+        const { uLocalLightStrength } = this.ambientLightingShader.resources.timeUniforms.uniforms as {
+            uLocalLightStrength: number;
+        };
         if (uLocalLightStrength > 0) {
             this.#renderPointLightingToTexture(renderer);
         }
@@ -189,7 +165,7 @@ export class LightManager implements ILightManager {
 
         this.ambientLightingShader = Filter.from({
             gl: {
-                fragment: Assets.get(LightManager.ambientLightingCode),
+                fragment: Assets.get(this.ambientLightingShaderKey),
                 vertex: defaultFilterVert,
             },
             resources: {
@@ -205,7 +181,7 @@ export class LightManager implements ILightManager {
 
         this.dungeonLightingShader = Filter.from({
             gl: {
-                fragment: Assets.get(LightManager.dungeonLightingCode),
+                fragment: Assets.get(this.dungeonLightingShaderKey),
                 vertex: defaultFilterVert,
             },
             resources: {
@@ -222,6 +198,7 @@ export class LightManager implements ILightManager {
                 ? targetContainer.filters
                 : [targetContainer.filters]
             : [];
+
         targetContainer.filters = [
             ...existingFilters,
             this.ambientLightingShader,
@@ -244,11 +221,16 @@ export class LightManager implements ILightManager {
     }
 
     #updateGlobalLightShader(calendar: ICalendar): void {
+        const currentPhase = calendar.getCurrentPhase();
         const currentDayPhaseProgress = calendar.getCurrentPhaseProgress();
-        const timeUniforms = this.ambientLightingShader.resources.timeUniforms.uniforms as ITimeUniforms;
-        let transitionFraction = 0;
+        const timeUniforms = this.ambientLightingShader.resources.timeUniforms.uniforms as {
+            uIntensity: number;
+            uDayPhase: number;
+            uLocalLightStrength: number;
+        };
 
-        switch (calendar.getCurrentPhase()) {
+        let transitionFraction = 0;
+        switch (currentPhase) {
             case dayPhases.morning:
                 timeUniforms.uDayPhase = 1;
                 transitionFraction = this.morningPhaseTransitionFraction;
@@ -269,11 +251,11 @@ export class LightManager implements ILightManager {
 
         timeUniforms.uIntensity = Math.max(
             0,
-            (currentDayPhaseProgress - (1 - transitionFraction)) / transitionFraction,
+            (currentDayPhaseProgress - (1 - transitionFraction)) / transitionFraction
         );
         timeUniforms.uLocalLightStrength = this.#calculateLocalLightStrength(
-            calendar.getCurrentPhase(),
-            timeUniforms.uIntensity,
+            currentPhase,
+            timeUniforms.uIntensity
         );
     }
 }
