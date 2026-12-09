@@ -16,8 +16,10 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "howler": "^2.2.4",
     "i18next": "^26.7.2",
     "immer": "^11.2.14",
+    "matter-js": "^0.20.0",
     "pixi-dragonbones-runtime": "8.0.3",
     "pixi.js": "^8.23.0",
     "react": "^19.3.1",
@@ -32,6 +34,8 @@
     "@storybook/addon-docs": "^11.0.0",
     "@storybook/addon-vitest": "^11.0.0",
     "@storybook/react-vite": "^11.0.0",
+    "@types/howler": "^2.2.13",
+    "@types/matter-js": "^0.20.2",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
