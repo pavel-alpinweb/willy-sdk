@@ -1,7 +1,6 @@
 import {
     Application,
     Assets,
-    Container,
     Graphics,
     type AssetParser,
     type FederatedPointerEvent,
@@ -15,6 +14,7 @@ import { LightManager, type ILightManager, type ILightManagerConfig } from '@/en
 import { CollisionManager, type ICollisionManager } from '@/engine/CollisionManager.ts';
 import { AudioManager, type IAudioConfig, type IAudioManager } from '@/engine/Audio.ts';
 import { SceneManager, type ISceneManager } from '@/engine/SceneManager.ts';
+import { SceneGraph, type ISceneGraph } from '@/engine/SceneGraph.ts';
 import { AnimationManager, type IAnimationManager } from '@/engine/AnimationManager.ts';
 import { Camera, type ICamera, type ICameraConfig } from '@/engine/Camera.ts';
 import { EventManager, InputEvents, type IEventManager } from '@/engine/events.ts';
@@ -34,7 +34,7 @@ export interface IDragonBonesAssetConfig {
     texPng: string;
 }
 
-export interface IGameConfig extends ILightManagerConfig {
+export interface IGameConfig {
     audio?: Record<string, IAudioConfig>;
     camera?: ICameraConfig;
     time?: ICalendarConfig & ILightManagerConfig['time'];
@@ -47,11 +47,8 @@ export interface IGameConfig extends ILightManagerConfig {
 
 export interface IGameView {
     domContainer: HTMLElement | null;
-    stage: Container | null;
-    allTileSpritesContainer: Container | null;
-    objectsSpriteContainer: Container | null;
+    sceneGraph: ISceneGraph | null;
     debugPhysicsGraphics: Graphics | null;
-    gameObjects: Container | null;
 }
 
 export interface GameInitOptions {
@@ -118,11 +115,8 @@ export class Game implements IGame {
 
         this.view = {
             domContainer: null,
-            stage: null,
-            allTileSpritesContainer: null,
-            objectsSpriteContainer: null,
+            sceneGraph: null,
             debugPhysicsGraphics: null,
-            gameObjects: null,
         };
     }
 
@@ -163,7 +157,6 @@ export class Game implements IGame {
         }
 
         this.app = app;
-        this.view.stage = app.stage;
 
         const assetDescriptors = this.#buildPixiAssetDescriptors(config);
         const dragonBonesLoaders = this.#loadDragonBonesAssets(config);
@@ -184,7 +177,7 @@ export class Game implements IGame {
         this.sceneManager = new SceneManager(app.ticker);
         this.animationManager.init(app.ticker);
 
-        const gameObjects = this.#createSceneGraph();
+        const sceneGraph = this.#createSceneGraph();
 
         if (config.camera) {
             this.camera = new Camera(initialWidth, initialHeight, config.camera);
@@ -196,7 +189,7 @@ export class Game implements IGame {
                 initialWidth,
                 initialHeight,
                 0.5,
-                gameObjects,
+                sceneGraph.gameObjects,
                 config as ILightManagerConfig,
             );
         }
@@ -264,15 +257,12 @@ export class Game implements IGame {
         }
 
         this.view.domContainer = null;
-        this.view.stage = null;
-        this.view.gameObjects = null;
-        this.view.allTileSpritesContainer = null;
-        this.view.objectsSpriteContainer = null;
+        this.view.sceneGraph = null;
         this.view.debugPhysicsGraphics = null;
     }
 
     public updateCamera(border: IBorder, globalPixelX: number, globalPixelY: number): void {
-        if (!this.camera || !this.view.gameObjects || !this.lightManager) {
+        if (!this.camera || !this.view.sceneGraph || !this.lightManager) {
             throw new Error('Game is not initialized.');
         }
 
@@ -280,10 +270,7 @@ export class Game implements IGame {
         if (scaleEvent) this.camera.scaleBy(scaleEvent.deltaY > 0 ? -0.1 : 0.1);
 
         this.camera.followIfOutOfDeadZone(globalPixelX, globalPixelY);
-        const stageX = this.camera.toViewportPixelX(border.pixelLeft);
-        const stageY = this.camera.toViewportPixelY(border.pixelTop);
-        this.view.gameObjects.position.set(stageX, stageY);
-        this.view.gameObjects.scale.set(this.camera.getScale());
+        this.view.sceneGraph.applyCameraTransform(this.camera, border);
         this.lightManager.updateLightPointContainerTransform(this.camera, border);
     }
 
@@ -387,29 +374,25 @@ export class Game implements IGame {
         return descriptors;
     }
 
-    #createSceneGraph(): Container {
-        if (!this.view.stage) {
-            throw new Error('Stage must be initialized before creating scenes graph.');
+    #createSceneGraph(): ISceneGraph {
+        if (!this.app) {
+            throw new Error('Application must be initialized before creating scene graph.');
         }
 
-        const gameObjects = new Container();
-        const allTileSpritesContainer = new Container();
-        const objectsSpriteContainer = new Container();
+        const sceneGraph = new SceneGraph();
         const debugPhysicsGraphics = new Graphics();
 
-        gameObjects.addChild(allTileSpritesContainer, objectsSpriteContainer, debugPhysicsGraphics);
-        this.view.stage.addChild(gameObjects);
+        sceneGraph.addWorldDebugGraphics(debugPhysicsGraphics);
+        this.app.stage.addChild(sceneGraph.stage);
 
-        this.view.gameObjects = gameObjects;
-        this.view.allTileSpritesContainer = allTileSpritesContainer;
-        this.view.objectsSpriteContainer = objectsSpriteContainer;
+        this.view.sceneGraph = sceneGraph;
         this.view.debugPhysicsGraphics = debugPhysicsGraphics;
 
-        return gameObjects;
+        return sceneGraph;
     }
 
     #subscribeOnEvents(): void {
-        const { gameObjects } = this.view;
+        const gameObjects = this.view.sceneGraph?.gameObjects;
         if (!gameObjects) {
             throw new Error('Game UI is not prepared.');
         }
@@ -454,7 +437,7 @@ export class Game implements IGame {
             this.#keyupListener = null;
         }
 
-        const gameObjects = this.view.gameObjects;
+        const gameObjects = this.view.sceneGraph?.gameObjects;
         if (gameObjects) {
             if (this.#pointerTapListener) {
                 gameObjects.off('pointertap', this.#pointerTapListener);

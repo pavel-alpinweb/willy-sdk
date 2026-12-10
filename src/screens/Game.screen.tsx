@@ -6,7 +6,7 @@ import { playerStore } from '@/store/player.store'
 import { playerComposition } from '@/compositions/Player.composition'
 import { MainScene } from '@/scenes/Main.scene'
 import { useGame } from '@/hooks/useGame'
-import type { Game } from '@/engine/Game.ts'
+import type { Game, IGameConfig } from '@/engine/Game.ts'
 import { useKeyDown } from '@/hooks/useKeyDown'
 import { UiViewport } from '@/ui-components/UiViewport'
 import { UiAnchor } from '@/ui-components/UiAnchor'
@@ -38,7 +38,7 @@ export function GameScreen() {
     const { gameRef } = useGame({
         stageRef,
         canvasRef,
-        config: gameplay,
+        config: gameplay as IGameConfig,
         onReady: startMainScene,
     })
 

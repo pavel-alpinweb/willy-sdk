@@ -14,7 +14,6 @@ export interface ILightManagerConfig {
     };
     shaders: {
         ambientLighting: { key: string };
-        dungeonLighting: { key: string };
     };
     img: {
         pointLightTexture: { key: string };

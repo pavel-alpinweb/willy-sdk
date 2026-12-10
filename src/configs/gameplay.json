@@ -1,12 +1,12 @@
 {
   "camera": {
-    "speed": 5,
-    "deadZone": {
-      "left": 0.4,
-      "right": 0.6,
-      "top": 0.4,
-      "bottom": 0.6
-    }
+    "deadZoneLeftIndent": 0.4,
+    "deadZoneRightIndent": 0.4,
+    "deadZoneTopIndent": 0.4,
+    "deadZoneBottomIndent": 0.4,
+    "minScale": 0.5,
+    "maxScale": 2,
+    "defaultScale": 1
   },
   "time": {
     "hourInSec": 60,

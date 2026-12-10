@@ -27,10 +27,7 @@ export class MainScene implements IScene {
         const player = playerComposition.createPlayer(this.game.animationManager, { scale: 0.8 })
         this.player = player
 
-        const container = this.game.view.objectsSpriteContainer
-        if (container) {
-            container.addChild(player.display)
-        }
+        this.game.view.sceneGraph?.addObjSprite(player.display)
 
         playerComposition.setAnimationState(player, this.game.animationManager, 'idle')
 
@@ -42,7 +39,8 @@ export class MainScene implements IScene {
     public update(_ticker: Ticker): void {
         if (!this.player || !this.isStarted) return
 
-        const targetContainer = this.game.view.objectsSpriteContainer ?? this.game.view.stage
+        const targetContainer =
+            this.game.view.sceneGraph?.objectsSpriteContainer ?? this.game.view.sceneGraph?.stage
         if (!targetContainer) return
 
         playerComposition.handleInput(
