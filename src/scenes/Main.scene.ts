@@ -36,7 +36,10 @@ export class MainScene implements IScene {
         playerComposition.updatePlayerPosition(player, width, height)
     }
 
-    public update(_ticker: Ticker): void {
+    public update(ticker: Ticker): void {
+        this.game.calendar?.addMs(ticker.deltaMS);
+        console.log('phase:', this.game.calendar.getCurrentPhase(), ', progress:', this.game.calendar.getCurrentPhaseProgress());
+
         if (!this.player || !this.isStarted) return
 
         const targetContainer =
