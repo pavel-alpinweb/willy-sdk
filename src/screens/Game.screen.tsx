@@ -1,14 +1,12 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useStore } from 'zustand'
-import type { Application } from 'pixi.js'
 import { ROUTES } from '@/router/routes'
 import { playerStore } from '@/store/player.store'
-import {
-    playerComposition,
-    type PlayerSession,
-} from '@/compositions/Player.composition'
-import { usePixiApplication } from '@/hooks/usePixiApplication'
+import { playerComposition } from '@/compositions/Player.composition'
+import { MainScene } from '@/scenes/Main.scene'
+import { useGame } from '@/hooks/useGame'
+import type { Game } from '@/engine/Game.ts'
 import { useKeyDown } from '@/hooks/useKeyDown'
 import { UiViewport } from '@/ui-components/UiViewport'
 import { UiAnchor } from '@/ui-components/UiAnchor'
@@ -17,20 +15,12 @@ import { TimeProgressComponent } from '@/ui-components/TimeProgress'
 import { InventoryComponent } from '@/ui-components/Inventory'
 import { PauseModalComponent } from '@/ui-components/PauseMenuModal'
 import { GameResultsModalComponent } from '@/ui-components/GameResultsModal'
+import gameplay from '@/configs/gameplay.json'
 import './Game.screen.scss'
 
-const initializePlayer = (app: Application, signal: AbortSignal) => {
-    return playerComposition.initPlayer(app, playerStore, signal)
-}
-
-const handleResize = (
-    app: Application,
-    _width: number,
-    _height: number,
-    session: PlayerSession | null,
-) => {
-    if (session) {
-        playerComposition.updatePlayerPosition(session.player, app)
+const startMainScene = (game: Game) => {
+    if (game.sceneManager) {
+        game.sceneManager.startScene(new MainScene(game, playerStore))
     }
 }
 
@@ -45,11 +35,11 @@ export function GameScreen() {
 
     const [isPaused, setIsPaused] = useState(false)
 
-    const { sessionRef } = usePixiApplication<PlayerSession>({
+    const { gameRef } = useGame({
         stageRef,
         canvasRef,
-        onReady: initializePlayer,
-        onResize: handleResize,
+        config: gameplay,
+        onReady: startMainScene,
     })
 
     const handleBackToMenu = () => {
@@ -57,14 +47,23 @@ export function GameScreen() {
         navigate(ROUTES.MAIN_MENU)
     }
 
+    const handlePause = () => {
+        gameRef.current?.pause()
+        setIsPaused(true)
+    }
+
     const handleResume = () => {
+        gameRef.current?.resume()
         setIsPaused(false)
     }
 
     const handleRestart = () => {
-        const session = sessionRef.current
-        if (session) {
-            playerComposition.restart(session, playerStore)
+        const game = gameRef.current
+        if (game?.sceneManager) {
+            game.sceneManager.stopCurrentScene()
+            playerComposition.reset(playerStore)
+            game.sceneManager.startScene(new MainScene(game, playerStore))
+            setIsPaused(false)
         } else {
             playerComposition.reset(playerStore)
         }
@@ -74,7 +73,11 @@ export function GameScreen() {
         if (isGameOver) return
 
         event.preventDefault()
-        setIsPaused((prev) => !prev)
+        if (isPaused) {
+            handleResume()
+        } else {
+            handlePause()
+        }
     }
 
     useKeyDown('Escape', handleEscape)

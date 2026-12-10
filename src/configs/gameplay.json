@@ -1,52 +1,50 @@
 {
+  "camera": {
+    "speed": 5,
+    "deadZone": {
+      "left": 0.4,
+      "right": 0.6,
+      "top": 0.4,
+      "bottom": 0.6
+    }
+  },
+  "time": {
+    "hourInSec": 60,
+    "morningInHour": 6,
+    "afternoonInHour": 6,
+    "eveningInHour": 6,
+    "nightInHour": 6,
+    "startPhase": "morning",
+    "startPhaseProgress": 0.5,
+    "morningPhaseTransitionFraction": 0.2,
+    "afternoonPhaseTransitionFraction": 0.2,
+    "eveningPhaseTransitionFraction": 0.2,
+    "nightPhaseTransitionFraction": 0.2
+  },
   "img": {
-    "worker": {
-      "key": "worker",
-      "filePath": "static/animations/worker/Worker_tex.png"
+    "pointLightTexture": {
+      "key": "pointLightTexture",
+      "filePath": "animations/worker/Worker_tex.png"
     }
   },
   "shaders": {
     "ambientLighting": {
       "key": "ambientLighting",
-      "filePath": "static/shaders/ambient-and-point-lighting.glsl"
+      "filePath": "shaders/ambient-and-point-lighting.glsl"
     }
   },
   "audio": {
-    "myAmbient": {
-      "key": "myAmbient",
-      "filePath": "static/sounds/myAmbient.mp3",
-      "volume": 1,
-      "loop": true,
-      "pitchJitter": 0.08,
-      "concurrency": {
-        "maxInstances": 1,
-        "onLimit": "reject",
-        "cooldownInMs": 0
-      }
-    },
-    "simpleSound": {
-      "key": "simpleSound",
-      "filePath": "static/sounds/simpleSound.mp3",
-      "volume": 0.5,
-      "loop": false,
-      "pitchJitter": 0.1,
-      "concurrency": {
-        "maxInstances": 3,
-        "onLimit": "replaceQuietest",
-        "cooldownInMs": 60
-      },
-      "3d": {
-        "maxDistanceInPixel": 800
-      }
+  },
+  "tiledMaps": {},
+  "dragonBones": {
+    "worker": {
+      "dataName": "Worker",
+      "armatureName": "Armature",
+      "ske": "animations/worker/Worker_ske.json",
+      "texJson": "animations/worker/Worker_tex.json",
+      "texPng": "animations/worker/Worker_tex.png"
     }
   },
-  "tiledMaps": {
-    "myMap": {
-      "key": "myMap",
-      "filePath": "tiled/myMap.json"
-    }
-  },
-
   "inventory": {
     "maxSize": 4,
     "items": {
@@ -65,15 +63,16 @@
     }
   },
   "player": {
+    "armature": "worker",
     "animations": {
       "idle": {
         "name": "idle",
-        "speed": 0.6,
+        "speed": 1,
         "playTimes": 0
       },
       "die": {
         "name": "die",
-        "speed": 1,
+        "speed": 1.5,
         "playTimes": 1
       }
     }
