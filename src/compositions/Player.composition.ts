@@ -1,10 +1,9 @@
-import { Application, Rectangle } from 'pixi.js'
+import { Container, Point, Rectangle, type FederatedPointerEvent } from 'pixi.js'
 import type { PixiArmatureDisplay } from 'pixi-dragonbones-runtime'
 import { INITIAL_LIVES, type PlayerStore } from '@/store/player.store'
-import {
-    animationComposition,
-    type AnimationConfig,
-} from '@/compositions/Animation.composition'
+import type { AnimationConfig, IAnimationManager } from '@/engine/AnimationManager'
+import type { IEventManager } from '@/engine/events'
+import { InputEvents } from '@/engine/events'
 import gameplay from '@/configs/gameplay.json'
 
 export type PlayerAnimationState = 'idle' | 'die'
@@ -13,20 +12,13 @@ export interface PlayerCreateOptions {
     x?: number
     y?: number
     scale?: number
-    onPointerTap?: () => void
 }
 
 export interface PlayerInstance {
     display: PixiArmatureDisplay
     currentState: PlayerAnimationState | null
     armatureName: string
-}
-
-export interface PlayerSession {
-    player: PlayerInstance
-    app: Application
-    store: PlayerStore
-    dispose: () => void
+    activeCancels: Set<() => void>
 }
 
 const DRAGONBONES_DATA_NAME = 'Worker'
@@ -62,10 +54,13 @@ export const playerComposition = {
         })
     },
 
-    createPlayer(options: PlayerCreateOptions = {}): PlayerInstance {
-        const display = animationComposition.createArmature(ARMATURE_NAME, DRAGONBONES_DATA_NAME)
+    createPlayer(
+        animationManager: IAnimationManager,
+        options: PlayerCreateOptions = {},
+    ): PlayerInstance {
+        const display = animationManager.createArmature(ARMATURE_NAME, DRAGONBONES_DATA_NAME)
 
-        const { x = 0, y = 0, scale = 1, onPointerTap } = options
+        const { x = 0, y = 0, scale = 1 } = options
 
         display.x = x
         display.y = y
@@ -74,42 +69,20 @@ export const playerComposition = {
         display.eventMode = 'static'
         display.cursor = 'pointer'
 
-        // Хитбокс по AABB скелета: x: -68, y: -370, w: 233, h: 370
+        // Хитбокс по AABB скелета: x: -70, y: -370, w: 240, h: 370
         display.hitArea = new Rectangle(-70, -370, 240, 370)
-
-        if (onPointerTap) {
-            display.on('pointertap', onPointerTap)
-        }
 
         return {
             display,
             currentState: null,
             armatureName: ARMATURE_NAME,
+            activeCancels: new Set<() => void>(),
         }
     },
 
-    updatePlayerPosition(player: PlayerInstance, app: Application): void {
-        player.display.x = app.screen.width / 2
-        player.display.y = app.screen.height / 2 + 150
-    },
-
-    setupPlayerInteraction(
-        player: PlayerInstance,
-        store: PlayerStore,
-        activeCancels: Set<() => void>,
-    ): void {
-        player.display.on('pointertap', () => {
-            const currentStore = store.getState()
-            if (currentStore.isDead || currentStore.isGameOver) return
-
-            const died = playerComposition.takeDamage(store)
-            if (died) {
-                const cancelAnimation = playerComposition.playAnimationOnce(player, 'die', () => {
-                    playerComposition.setGameOver(store, true)
-                })
-                activeCancels.add(cancelAnimation)
-            }
-        })
+    updatePlayerPosition(player: PlayerInstance, width: number, height: number): void {
+        player.display.x = width / 2
+        player.display.y = height / 2 + 150
     },
 
     getPlayerAnimationConfig(state: PlayerAnimationState): AnimationConfig | null {
@@ -121,7 +94,11 @@ export const playerComposition = {
         return config
     },
 
-    setAnimationState(player: PlayerInstance, nextState: PlayerAnimationState): void {
+    setAnimationState(
+        player: PlayerInstance,
+        animationManager: IAnimationManager,
+        nextState: PlayerAnimationState,
+    ): void {
         if (player.currentState === nextState) {
             return
         }
@@ -131,7 +108,7 @@ export const playerComposition = {
             return
         }
 
-        const animState = animationComposition.play(player.display, config)
+        const animState = animationManager.play(player.display, config)
         if (animState) {
             player.currentState = nextState
         }
@@ -139,6 +116,7 @@ export const playerComposition = {
 
     playAnimationOnce(
         player: PlayerInstance,
+        animationManager: IAnimationManager,
         nextState: PlayerAnimationState,
         onComplete?: () => void,
     ): () => void {
@@ -147,71 +125,64 @@ export const playerComposition = {
             return () => {}
         }
 
-        const cancelFn = animationComposition.playOnce(player.display, config, onComplete)
+        const cancelFn = animationManager.playOnce(player.display, config, () => {
+            player.activeCancels.delete(cancelFn)
+            onComplete?.()
+        })
+        player.activeCancels.add(cancelFn)
         player.currentState = nextState
 
         return cancelFn
     },
 
-    restart(session: PlayerSession, store: PlayerStore): void {
-        this.reset(store)
-        this.setAnimationState(session.player, 'idle')
+    isPointerOverPlayer(
+        player: PlayerInstance,
+        event: FederatedPointerEvent,
+        coordinateSpace: Container,
+    ): boolean {
+        const localPoint = player.display.toLocal(event.global, coordinateSpace)
+        if (player.display.hitArea) {
+            return player.display.hitArea.contains(localPoint.x, localPoint.y)
+        }
+        return player.display.containsPoint(new Point(event.global.x, event.global.y))
     },
 
-    async initPlayer(
-        app: Application,
+    handleInput(
+        player: PlayerInstance,
+        eventManager: IEventManager<string>,
+        inboxName: string,
+        animationManager: IAnimationManager,
         store: PlayerStore,
-        signal: AbortSignal,
-    ): Promise<PlayerSession | null> {
-        if (signal.aborted) {
-            return null
+        coordinateSpace: Container,
+    ): void {
+        const pointerEvent = eventManager.pullEvent<FederatedPointerEvent>(
+            inboxName,
+            InputEvents.PointerTap,
+        )
+
+        if (!pointerEvent) return
+
+        const currentStore = store.getState()
+        if (currentStore.isDead || currentStore.isGameOver) return
+
+        const isOverPlayer = this.isPointerOverPlayer(player, pointerEvent, coordinateSpace)
+        if (!isOverPlayer) return
+
+        const died = this.takeDamage(store)
+        if (died) {
+            this.playAnimationOnce(player, animationManager, 'die', () => {
+                this.setGameOver(store, true)
+            })
         }
-
-        const basePath = `${import.meta.env.BASE_URL}animations/worker/`
-        const rawAssets = await animationComposition.preloadAssets({
-            ske: `${basePath}Worker_ske.json`,
-            texJson: `${basePath}Worker_tex.json`,
-            texPng: `${basePath}Worker_tex.png`,
-        })
-
-        if (signal.aborted) {
-            return null
-        }
-
-        animationComposition.registerAssets(rawAssets, DRAGONBONES_DATA_NAME)
-
-        const activeCancels = new Set<() => void>()
-
-        const player = this.createPlayer({ scale: 0.8 })
-        this.setupPlayerInteraction(player, store, activeCancels)
-
-        this.updatePlayerPosition(player, app)
-        app.stage.addChild(player.display)
-
-        this.setAnimationState(player, 'idle')
-
-        const removeTicker = animationComposition.initRuntime(app)
-
-        const session: PlayerSession = {
-            player,
-            app,
-            store,
-            dispose: () => {
-                for (const cancel of activeCancels) {
-                    cancel()
-                }
-                activeCancels.clear()
-
-                removeTicker()
-                playerComposition.destroyPlayer(player)
-            },
-        }
-
-        return session
     },
 
-    destroyPlayer(player: PlayerInstance): void {
-        animationComposition.destroyArmature(player.display)
+    destroyPlayer(player: PlayerInstance, animationManager: IAnimationManager): void {
+        for (const cancel of player.activeCancels) {
+            cancel()
+        }
+        player.activeCancels.clear()
+
+        animationManager.destroyArmature(player.display)
         player.currentState = null
     },
 }

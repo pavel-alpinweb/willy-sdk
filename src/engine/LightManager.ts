@@ -14,7 +14,6 @@ export interface ILightManagerConfig {
     };
     shaders: {
         ambientLighting: { key: string };
-        dungeonLighting: { key: string };
     };
     img: {
         pointLightTexture: { key: string };
@@ -24,8 +23,6 @@ export interface ILightManagerConfig {
 export interface ILightManager {
     enableAmbientLighting(): void;
     disableAmbientLighting(): void;
-    enableDungeonLighting(): void;
-    disableDungeonLighting(): void;
 
     createLightPointSprite(radius: number, color: ColorSource): Sprite;
     registerLightPointSprite(lightPointSprite: Sprite | null | undefined): void;
@@ -35,7 +32,6 @@ export interface ILightManager {
     resizePointLightingTexture(viewportWidth: number, viewportHeight: number): void;
 
     updateAmbientLighting(calendar: ICalendar, renderer: Renderer): void;
-    updateDungeonLighting(renderer: Renderer): void;
 }
 
 export class LightManager implements ILightManager {
@@ -49,13 +45,11 @@ export class LightManager implements ILightManager {
     private readonly nightPhaseTransitionFraction: number;
 
     private readonly ambientLightingShaderKey: string;
-    private readonly dungeonLightingShaderKey: string;
     private readonly pointLightTextureKey: string;
 
     private lightPointContainer!: Container;
     private lightPointTexture!: RenderTexture;
     private ambientLightingShader!: Filter;
-    private dungeonLightingShader!: Filter;
 
     constructor(
         viewportWidth: number,
@@ -74,7 +68,6 @@ export class LightManager implements ILightManager {
         this.nightPhaseTransitionFraction = config.time.nightPhaseTransitionFraction;
 
         this.ambientLightingShaderKey = config.shaders.ambientLighting.key;
-        this.dungeonLightingShaderKey = config.shaders.dungeonLighting.key;
         this.pointLightTextureKey = config.img.pointLightTexture.key;
 
         this.#prepareGlobalLighting(targetContainer);
@@ -86,15 +79,6 @@ export class LightManager implements ILightManager {
 
     public disableAmbientLighting(): void {
         this.ambientLightingShader.enabled = false;
-        this.lightPointContainer?.removeChildren();
-    }
-
-    public enableDungeonLighting(): void {
-        this.dungeonLightingShader.enabled = true;
-    }
-
-    public disableDungeonLighting(): void {
-        this.dungeonLightingShader.enabled = false;
         this.lightPointContainer?.removeChildren();
     }
 
@@ -149,10 +133,6 @@ export class LightManager implements ILightManager {
         }
     }
 
-    public updateDungeonLighting(renderer: Renderer): void {
-        this.#renderPointLightingToTexture(renderer);
-    }
-
     #prepareGlobalLighting(targetContainer: Container): void {
         this.lightPointContainer = new Container();
 
@@ -179,20 +159,6 @@ export class LightManager implements ILightManager {
         });
         this.disableAmbientLighting();
 
-        this.dungeonLightingShader = Filter.from({
-            gl: {
-                fragment: Assets.get(this.dungeonLightingShaderKey),
-                vertex: defaultFilterVert,
-            },
-            resources: {
-                dungeonUniforms: {
-                    uLocalLightStrength: { value: 1.0, type: 'f32' },
-                },
-                uLightPointTexture: this.lightPointTexture.source,
-            },
-        });
-        this.disableDungeonLighting();
-
         const existingFilters = targetContainer.filters
             ? Array.isArray(targetContainer.filters)
                 ? targetContainer.filters
@@ -202,7 +168,6 @@ export class LightManager implements ILightManager {
         targetContainer.filters = [
             ...existingFilters,
             this.ambientLightingShader,
-            this.dungeonLightingShader,
         ];
     }
 

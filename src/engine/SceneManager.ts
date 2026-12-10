@@ -1,9 +1,10 @@
-import { Ticker } from 'pixi.js';
+import { UPDATE_PRIORITY, type Ticker } from 'pixi.js';
 
 export interface IScene {
     start(): void;
     stop(): void;
     update(ticker: Ticker): void;
+    resize?(width: number, height: number): void;
 }
 
 export interface ISceneManager {
@@ -15,60 +16,60 @@ export interface ISceneManager {
     isCurrentSceneExists(): boolean;
     isCurrentSceneRunning(): boolean;
     isCurrentScenePaused(): boolean;
+    resize(width: number, height: number): void;
+    destroy(): void;
 }
 
 export class SceneManager implements ISceneManager {
     private currentScene: IScene | null = null;
     private nextScene: IScene | null = null;
-    private readonly ticker: Ticker;
+    private ticker: Ticker | null = null;
+    private tickerCallback: ((ticker: Ticker) => void) | null = null;
+    private isPaused: boolean = false;
 
-    constructor() {
-        this.ticker = new Ticker();
-        this.ticker.add((ticker: Ticker) => {
-            this.#updateCurrentScene(ticker);
-            this.#switchScene();
-        });
+    constructor(ticker: Ticker) {
+        this.ticker = ticker;
+        this.tickerCallback = (t: Ticker) => {
+            this.#tick(t);
+        };
+        this.ticker.add(this.tickerCallback, null, UPDATE_PRIORITY.NORMAL);
     }
 
     public startScene(newScene: IScene): void {
+        if (!this.ticker) {
+            throw new Error('SceneManager has been destroyed.');
+        }
+
         if (this.currentScene) {
             throw new Error(`Fail to start new scene. Current scene hasn't been stopped.`);
         }
 
         this.currentScene = newScene;
+        this.isPaused = false;
         this.currentScene.start();
-        this.ticker.start();
     }
 
     public stopCurrentScene(): void {
         if (this.currentScene) {
-            const currentScene = this.currentScene;
-            this.ticker.stop();
+            const sceneToStop = this.currentScene;
             this.currentScene = null;
             this.nextScene = null;
-            currentScene.stop();
+            sceneToStop.stop();
         }
     }
 
     public pauseCurrentScene(): void {
         this.#assertCurrentSceneExists();
-        if (this.ticker.started) {
-            this.ticker.stop();
-        }
+        this.isPaused = true;
     }
 
     public resumeCurrentScene(): void {
         this.#assertCurrentSceneExists();
-        if (!this.ticker.started) {
-            this.ticker.start();
-        }
+        this.isPaused = false;
     }
 
     public requestSceneSwitch(newScene: IScene): void {
         this.#assertCurrentSceneExists();
-        if (!this.ticker.started) {
-            throw new Error(`Current scene is not running.`);
-        }
         this.nextScene = newScene;
     }
 
@@ -77,15 +78,35 @@ export class SceneManager implements ISceneManager {
     }
 
     public isCurrentSceneRunning(): boolean {
-        return this.isCurrentSceneExists() && this.ticker.started;
+        return this.isCurrentSceneExists() && !this.isPaused;
     }
 
     public isCurrentScenePaused(): boolean {
-        return this.isCurrentSceneExists() && !this.ticker.started;
+        return this.isCurrentSceneExists() && this.isPaused;
     }
 
-    #updateCurrentScene(ticker: Ticker): void {
-        this.currentScene?.update(ticker);
+    public resize(width: number, height: number): void {
+        this.currentScene?.resize?.(width, height);
+    }
+
+    public destroy(): void {
+        this.stopCurrentScene();
+
+        if (this.ticker && this.tickerCallback) {
+            this.ticker.remove(this.tickerCallback);
+            this.tickerCallback = null;
+            this.ticker = null;
+        }
+
+        this.currentScene = null;
+        this.nextScene = null;
+    }
+
+    #tick(ticker: Ticker): void {
+        if (this.currentScene && !this.isPaused) {
+            this.currentScene.update(ticker);
+        }
+        this.#switchScene();
     }
 
     #switchScene(): void {

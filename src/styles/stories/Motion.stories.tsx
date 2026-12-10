@@ -37,7 +37,7 @@ const MotionDemo = () => {
                 {[
                     { name: 'Fast (Mechanical snaps, hover)', duration: '100ms', token: '--willy-duration-fast' },
                     { name: 'Normal (Panel expands, dialogs)', duration: '180ms', token: '--willy-duration-normal' },
-                    { name: 'Slow (Page transitions, scene changes)', duration: '300ms', token: '--willy-duration-slow' },
+                    { name: 'Slow (Page transitions, scenes changes)', duration: '300ms', token: '--willy-duration-slow' },
                 ].map((item) => (
                     <div key={item.token} className={`motion-row ${playing ? 'playing' : ''}`}>
                         <div className="motion-meta">
