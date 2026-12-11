@@ -11,6 +11,7 @@ export const InputEvents = Object.freeze({
     PointerDown: 'PointerDown',
     PointerUp: 'PointerUp',
     PointerMove: 'PointerMove',
+    PointerHold: 'PointerHold',
     Resize: 'Resize',
 });
 

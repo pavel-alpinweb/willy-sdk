@@ -2,9 +2,11 @@ import {
     Application,
     Assets,
     Graphics,
+    UPDATE_PRIORITY,
     type AssetParser,
     type FederatedPointerEvent,
     type FederatedWheelEvent,
+    type PointData,
     type Texture,
     type UnresolvedAsset,
 } from 'pixi.js';
@@ -116,6 +118,8 @@ export class Game implements IGame {
     #pointerUpListener: ((event: FederatedPointerEvent) => void) | null = null;
     #pointerMoveListener: ((event: FederatedPointerEvent) => void) | null = null;
     #wheelListener: ((event: FederatedWheelEvent) => void) | null = null;
+    #heldPointerPosition: PointData | null = null;
+    #pointerHoldTickerCallback: (() => void) | null = null;
 
     constructor() {
         this.poolManager = new PoolManager();
@@ -222,6 +226,7 @@ export class Game implements IGame {
 
     public pause(): void {
         if (this.#destroyed) return;
+        this.#heldPointerPosition = null;
         this.sceneManager?.pauseCurrentScene();
         this.audioManager.pauseAll();
         this.eventManager.clearAllEvents();
@@ -229,6 +234,7 @@ export class Game implements IGame {
 
     public resume(): void {
         if (this.#destroyed) return;
+        this.#heldPointerPosition = null;
         this.eventManager.clearAllEvents();
         this.sceneManager?.resumeCurrentScene();
         this.audioManager.resumeAll();
@@ -502,31 +508,84 @@ export class Game implements IGame {
 
         gameObjects.eventMode = 'static';
 
-        const createPointerListener = (eventName: string) => (event: FederatedPointerEvent) => {
+        this.#pointerTapListener = (event: FederatedPointerEvent) => {
             if (this.sceneManager?.isCurrentSceneRunning()) {
                 // Pixi recycles the pointer event before the scene reads its inbox.
-                this.eventManager.pushEvent<PointerInputEvent>(eventName, { global: event.global.clone() });
+                this.eventManager.pushEvent<PointerInputEvent>(
+                    InputEvents.PointerTap,
+                    { global: event.global.clone() },
+                );
             }
         };
-
-        this.#pointerTapListener = createPointerListener(InputEvents.PointerTap);
-        this.#pointerDownListener = createPointerListener(InputEvents.PointerDown);
-        this.#pointerUpListener = createPointerListener(InputEvents.PointerUp);
-        this.#pointerMoveListener = createPointerListener(InputEvents.PointerMove);
+        this.#pointerDownListener = (event: FederatedPointerEvent) => {
+            if (event.button === 0) {
+                this.#heldPointerPosition = event.global.clone();
+            }
+            if (this.sceneManager?.isCurrentSceneRunning()) {
+                this.eventManager.pushEvent<PointerInputEvent>(
+                    InputEvents.PointerDown,
+                    { global: event.global.clone() },
+                );
+            }
+        };
+        this.#pointerUpListener = (event: FederatedPointerEvent) => {
+            if (event.button === 0) {
+                this.#heldPointerPosition = null;
+                this.eventManager.clearEventForAll(InputEvents.PointerHold);
+            }
+            if (this.sceneManager?.isCurrentSceneRunning()) {
+                this.eventManager.pushEvent<PointerInputEvent>(
+                    InputEvents.PointerUp,
+                    { global: event.global.clone() },
+                );
+            }
+        };
+        this.#pointerMoveListener = (event: FederatedPointerEvent) => {
+            if (this.#heldPointerPosition) {
+                if ((event.buttons & 1) === 0) {
+                    this.#heldPointerPosition = null;
+                    this.eventManager.clearEventForAll(InputEvents.PointerHold);
+                } else {
+                    this.#heldPointerPosition = event.global.clone();
+                }
+            }
+            if (this.sceneManager?.isCurrentSceneRunning()) {
+                this.eventManager.pushEvent<PointerInputEvent>(
+                    InputEvents.PointerMove,
+                    { global: event.global.clone() },
+                );
+            }
+        };
         this.#wheelListener = (event: FederatedWheelEvent) => {
             if (this.sceneManager?.isCurrentSceneRunning()) {
                 this.eventManager.pushEvent('scaleWorld', event);
+            }
+        };
+        this.#pointerHoldTickerCallback = () => {
+            if (this.#heldPointerPosition && this.sceneManager?.isCurrentSceneRunning()) {
+                this.eventManager.pushEvent<PointerInputEvent>(
+                    InputEvents.PointerHold,
+                    { global: { x: this.#heldPointerPosition.x, y: this.#heldPointerPosition.y } },
+                );
             }
         };
 
         gameObjects.on('pointertap', this.#pointerTapListener);
         gameObjects.on('pointerdown', this.#pointerDownListener);
         gameObjects.on('pointerup', this.#pointerUpListener);
+        gameObjects.on('pointerupoutside', this.#pointerUpListener);
+        gameObjects.on('pointercancel', this.#pointerUpListener);
         gameObjects.on('pointermove', this.#pointerMoveListener);
         gameObjects.on('wheel', this.#wheelListener);
+        this.app?.ticker.add(this.#pointerHoldTickerCallback, null, UPDATE_PRIORITY.HIGH);
     }
 
     #unsubscribeFromEvents(): void {
+        this.#heldPointerPosition = null;
+        if (this.#pointerHoldTickerCallback) {
+            this.app?.ticker.remove(this.#pointerHoldTickerCallback);
+            this.#pointerHoldTickerCallback = null;
+        }
         if (this.#keydownListener) {
             document.removeEventListener('keydown', this.#keydownListener);
             this.#keydownListener = null;
@@ -548,6 +607,8 @@ export class Game implements IGame {
             }
             if (this.#pointerUpListener) {
                 gameObjects.off('pointerup', this.#pointerUpListener);
+                gameObjects.off('pointerupoutside', this.#pointerUpListener);
+                gameObjects.off('pointercancel', this.#pointerUpListener);
                 this.#pointerUpListener = null;
             }
             if (this.#pointerMoveListener) {

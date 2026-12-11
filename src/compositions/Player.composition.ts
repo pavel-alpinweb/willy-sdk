@@ -3,7 +3,7 @@ import type { PixiArmatureDisplay } from 'pixi-dragonbones-runtime'
 import { INITIAL_LIVES, type PlayerStore } from '@/store/player.store'
 import type { AnimationConfig, IAnimationManager } from '@/engine/AnimationManager'
 import type { IParticleScope } from '@/engine/ParticlesManager'
-import type { IEventManager, PointerTapEvent } from '@/engine/events'
+import type { IEventManager, PointerInputEvent, PointerTapEvent } from '@/engine/events'
 import { InputEvents } from '@/engine/events'
 import type { ISceneGraph } from '@/engine/SceneGraph'
 import type { IBorder } from '@/engine/Border'
@@ -79,7 +79,7 @@ export const playerComposition = {
         eventManager: IEventManager,
         options: PlayerCreateOptions = {},
     ): PlayerInstance {
-        eventManager.registerInbox(PLAYER_INBOX, InputEvents.KeyW, InputEvents.KeyA, InputEvents.KeyS, InputEvents.KeyD, InputEvents.PointerDown);
+        eventManager.registerInbox(PLAYER_INBOX, InputEvents.KeyW, InputEvents.KeyA, InputEvents.KeyS, InputEvents.KeyD, InputEvents.PointerHold);
 
         const display = animationManager.createArmature(ARMATURE_NAME, DRAGONBONES_DATA_NAME)
 
@@ -112,9 +112,9 @@ export const playerComposition = {
         camera: ICamera,
         deltaMS: number,
     ): void {
-        calculatePlayerVelocityByKeyboard(player, eventManager, deltaMS)
+        calculatePlayerVelocityByKeyboard(player, eventManager)
         calculateNormalizedPlayerVelocityByMouse(player, eventManager, camera)
-        applyPlayerMovement(player)
+        applyPlayerMovement(player, deltaMS)
     },
 
     updatePlayerPosition(
@@ -269,8 +269,7 @@ export const playerComposition = {
 
 function calculatePlayerVelocityByKeyboard(
     player: PlayerInstance,
-    eventManager: IEventManager,
-    deltaMS: number,
+    eventManager: IEventManager
 ): void {
     player.velocity.x =
         Number(eventManager.hasEvent(PLAYER_INBOX, InputEvents.KeyD)) -
@@ -282,12 +281,12 @@ function calculatePlayerVelocityByKeyboard(
         player.velocity.x *= 0.707106 // sin 45 degree
         player.velocity.y *= 0.707106 // cos 45 degree
     }
-    player.velocity.scaleBy(player.speed * (deltaMS / 1000))
 }
 
-function applyPlayerMovement(player: PlayerInstance): void {
+function applyPlayerMovement(player: PlayerInstance, deltaMS: number): void {
     if (player.velocity.isZero()) return
 
+    player.velocity.scaleBy(player.speed * (deltaMS / 1000))
     player.x += player.velocity.x
     player.y += player.velocity.y
 }
@@ -297,7 +296,7 @@ function calculateNormalizedPlayerVelocityByMouse(
     eventManager: IEventManager,
     camera: ICamera,
 ): void {
-    const pointer = eventManager.pullEvent<PointerTapEvent>(PLAYER_INBOX, InputEvents.PointerDown)
+    const pointer = eventManager.pullEvent<PointerInputEvent>(PLAYER_INBOX, InputEvents.PointerHold)
     if (!pointer) return
 
     const aimX = camera.toGlobalPixelX(pointer.global.x)
