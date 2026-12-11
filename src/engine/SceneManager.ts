@@ -4,7 +4,6 @@ export interface IScene {
     start(): void;
     stop(): void;
     update(ticker: Ticker): void;
-    resize?(width: number, height: number): void;
 }
 
 export interface ISceneManager {
@@ -16,7 +15,6 @@ export interface ISceneManager {
     isCurrentSceneExists(): boolean;
     isCurrentSceneRunning(): boolean;
     isCurrentScenePaused(): boolean;
-    resize(width: number, height: number): void;
     destroy(): void;
 }
 
@@ -85,10 +83,6 @@ export class SceneManager implements ISceneManager {
 
     public isCurrentScenePaused(): boolean {
         return this.isCurrentSceneExists() && !this.ticker?.started;
-    }
-
-    public resize(width: number, height: number): void {
-        this.currentScene?.resize?.(width, height);
     }
 
     public destroy(): void {

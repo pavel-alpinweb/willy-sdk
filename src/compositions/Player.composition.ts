@@ -7,9 +7,11 @@ import type { IEventManager, PointerTapEvent } from '@/engine/events'
 import { InputEvents } from '@/engine/events'
 import type { ISceneGraph } from '@/engine/SceneGraph'
 import type { IBorder } from '@/engine/Border'
+import type { ICamera } from '@/engine/Camera'
 import gameplay from '@/configs/gameplay.json'
+import { type IVector, Vector } from "@/engine/Vector.ts";
 
-export type PlayerAnimationState = 'idle' | 'die'
+export type PlayerAnimationState = 'idle' | 'run' | 'die'
 export const PLAYER_HIT_EFFECT_ID = 'playerHitSparks'
 export const PLAYER_EXPLOSION_EFFECT_IDS = ['explosionSmoke', 'explosionFire'] as const
 
@@ -23,11 +25,14 @@ export interface PlayerCreateOptions {
     x?: number
     y?: number
     scale?: number
+    speed?: number
 }
 
 export interface PlayerInstance {
     x: number
     y: number
+    speed: number
+    velocity: IVector
     display: PixiArmatureDisplay
     currentState: PlayerAnimationState | null
     armatureName: string
@@ -37,6 +42,7 @@ export interface PlayerInstance {
 const DRAGONBONES_DATA_NAME = 'Worker'
 const ARMATURE_NAME = 'Armature'
 const PLAYER_HIT_AREA = new Rectangle(-70, -370, 240, 370)
+const PLAYER_INBOX = 'Player'
 
 export const playerComposition = {
     takeDamage(store: PlayerStore): boolean {
@@ -70,11 +76,14 @@ export const playerComposition = {
 
     createPlayer(
         animationManager: IAnimationManager,
+        eventManager: IEventManager,
         options: PlayerCreateOptions = {},
     ): PlayerInstance {
+        eventManager.registerInbox(PLAYER_INBOX, InputEvents.KeyW, InputEvents.KeyA, InputEvents.KeyS, InputEvents.KeyD, InputEvents.PointerDown);
+
         const display = animationManager.createArmature(ARMATURE_NAME, DRAGONBONES_DATA_NAME)
 
-        const { x = 0, y = 0, scale = 1 } = options
+        const { x = 0, y = 0, speed = 0, scale = 1 } = options
 
         display.x = x
         display.y = y
@@ -88,11 +97,24 @@ export const playerComposition = {
         return {
             x,
             y,
+            speed,
+            velocity: new Vector(),
             display,
             currentState: null,
             armatureName: ARMATURE_NAME,
             activeCancels: new Set<() => void>(),
         }
+    },
+
+    movePlayer(
+        player: PlayerInstance,
+        eventManager: IEventManager,
+        camera: ICamera,
+        deltaMS: number,
+    ): void {
+        calculatePlayerVelocityByKeyboard(player, eventManager, deltaMS)
+        calculateNormalizedPlayerVelocityByMouse(player, eventManager, camera)
+        applyPlayerMovement(player)
     },
 
     updatePlayerPosition(
@@ -114,6 +136,29 @@ export const playerComposition = {
             return null
         }
         return config
+    },
+
+    updatePlayerView(
+        player: PlayerInstance,
+        border: IBorder,
+        sceneGraph: ISceneGraph,
+        animationManager: IAnimationManager,
+    ): void {
+        sceneGraph.setObjSpritePosition(player.display, player.x, player.y, border)
+
+        if (player.velocity.isZero()) {
+            this.setAnimationState(player, animationManager, 'idle')
+        } else {
+            this.setAnimationState(player, animationManager, 'run')
+        }
+
+        if (player.velocity.x !== 0) {
+            const absScaleX = Math.abs(player.display.scale.x)
+            player.display.scale.set(
+                player.velocity.x >= 0 ? absScaleX : -absScaleX,
+                player.display.scale.y,
+            )
+        }
     },
 
     setAnimationState(
@@ -220,4 +265,51 @@ export const playerComposition = {
         animationManager.destroyArmature(player.display)
         player.currentState = null
     },
+}
+
+function calculatePlayerVelocityByKeyboard(
+    player: PlayerInstance,
+    eventManager: IEventManager,
+    deltaMS: number,
+): void {
+    player.velocity.x =
+        Number(eventManager.hasEvent(PLAYER_INBOX, InputEvents.KeyD)) -
+        Number(eventManager.hasEvent(PLAYER_INBOX, InputEvents.KeyA))
+    player.velocity.y =
+        Number(eventManager.hasEvent(PLAYER_INBOX, InputEvents.KeyS)) -
+        Number(eventManager.hasEvent(PLAYER_INBOX, InputEvents.KeyW))
+    if (player.velocity.y !== 0 && player.velocity.x !== 0) {
+        player.velocity.x *= 0.707106 // sin 45 degree
+        player.velocity.y *= 0.707106 // cos 45 degree
+    }
+    player.velocity.scaleBy(player.speed * (deltaMS / 1000))
+}
+
+function applyPlayerMovement(player: PlayerInstance): void {
+    if (player.velocity.isZero()) return
+
+    player.x += player.velocity.x
+    player.y += player.velocity.y
+}
+
+function calculateNormalizedPlayerVelocityByMouse(
+    player: PlayerInstance,
+    eventManager: IEventManager,
+    camera: ICamera,
+): void {
+    const pointer = eventManager.pullEvent<PointerTapEvent>(PLAYER_INBOX, InputEvents.PointerDown)
+    if (!pointer) return
+
+    const aimX = camera.toGlobalPixelX(pointer.global.x)
+    const aimY = camera.toGlobalPixelY(pointer.global.y)
+    const distanceX = aimX - player.x
+    const distanceY = aimY - player.y
+
+    player.velocity.set(distanceX, distanceY)
+
+    const stopDistance = 5
+    const distance = Math.hypot(distanceX, distanceY)
+    if (distance > stopDistance) {
+        player.velocity.set(distanceX / distance, distanceY / distance)
+    }
 }

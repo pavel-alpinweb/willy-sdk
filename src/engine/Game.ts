@@ -18,7 +18,7 @@ import { SceneGraph, type ISceneGraph } from '@/engine/SceneGraph.ts';
 import { AnimationManager, type IAnimationManager } from '@/engine/AnimationManager.ts';
 import { ParticlesManager, type IParticlesManager, type ParticleEffectsConfig } from '@/engine/ParticlesManager.ts';
 import { Camera, type ICamera, type ICameraConfig } from '@/engine/Camera.ts';
-import { EventManager, InputEvents, type IEventManager, type PointerTapEvent } from '@/engine/events.ts';
+import { EventManager, InputEvents, type IEventManager, type PointerInputEvent } from '@/engine/events.ts';
 import { Calendar, type ICalendar, type ICalendarConfig } from '@/engine/Calendar.ts';
 import type { IBorder } from '@/engine/Border.ts';
 import type { ISizeUnitsConverterConfig } from '@/engine/SizeUnitsConverter.ts';
@@ -112,6 +112,9 @@ export class Game implements IGame {
     #keydownListener: ((event: KeyboardEvent) => void) | null = null;
     #keyupListener: ((event: KeyboardEvent) => void) | null = null;
     #pointerTapListener: ((event: FederatedPointerEvent) => void) | null = null;
+    #pointerDownListener: ((event: FederatedPointerEvent) => void) | null = null;
+    #pointerUpListener: ((event: FederatedPointerEvent) => void) | null = null;
+    #pointerMoveListener: ((event: FederatedPointerEvent) => void) | null = null;
     #wheelListener: ((event: FederatedWheelEvent) => void) | null = null;
 
     constructor() {
@@ -211,7 +214,6 @@ export class Game implements IGame {
         this.app.renderer.resize(safeWidth, safeHeight);
         this.camera?.resize(safeWidth, safeHeight);
         this.lightManager?.resizePointLightingTexture(safeWidth, safeHeight);
-        this.sceneManager?.resize(safeWidth, safeHeight);
 
         if (!this.app.ticker.started) {
             this.app.render();
@@ -304,6 +306,7 @@ export class Game implements IGame {
             }
         });
     }
+
 
     #resolvePath(filePath: string): string {
         const cleanPath = filePath.startsWith('/') ? filePath.slice(1) : filePath;
@@ -499,12 +502,17 @@ export class Game implements IGame {
 
         gameObjects.eventMode = 'static';
 
-        this.#pointerTapListener = (event: FederatedPointerEvent) => {
+        const createPointerListener = (eventName: string) => (event: FederatedPointerEvent) => {
             if (this.sceneManager?.isCurrentSceneRunning()) {
                 // Pixi recycles the pointer event before the scene reads its inbox.
-                this.eventManager.pushEvent<PointerTapEvent>(InputEvents.PointerTap, { global: event.global.clone() });
+                this.eventManager.pushEvent<PointerInputEvent>(eventName, { global: event.global.clone() });
             }
         };
+
+        this.#pointerTapListener = createPointerListener(InputEvents.PointerTap);
+        this.#pointerDownListener = createPointerListener(InputEvents.PointerDown);
+        this.#pointerUpListener = createPointerListener(InputEvents.PointerUp);
+        this.#pointerMoveListener = createPointerListener(InputEvents.PointerMove);
         this.#wheelListener = (event: FederatedWheelEvent) => {
             if (this.sceneManager?.isCurrentSceneRunning()) {
                 this.eventManager.pushEvent('scaleWorld', event);
@@ -512,6 +520,9 @@ export class Game implements IGame {
         };
 
         gameObjects.on('pointertap', this.#pointerTapListener);
+        gameObjects.on('pointerdown', this.#pointerDownListener);
+        gameObjects.on('pointerup', this.#pointerUpListener);
+        gameObjects.on('pointermove', this.#pointerMoveListener);
         gameObjects.on('wheel', this.#wheelListener);
     }
 
@@ -530,6 +541,18 @@ export class Game implements IGame {
             if (this.#pointerTapListener) {
                 gameObjects.off('pointertap', this.#pointerTapListener);
                 this.#pointerTapListener = null;
+            }
+            if (this.#pointerDownListener) {
+                gameObjects.off('pointerdown', this.#pointerDownListener);
+                this.#pointerDownListener = null;
+            }
+            if (this.#pointerUpListener) {
+                gameObjects.off('pointerup', this.#pointerUpListener);
+                this.#pointerUpListener = null;
+            }
+            if (this.#pointerMoveListener) {
+                gameObjects.off('pointermove', this.#pointerMoveListener);
+                this.#pointerMoveListener = null;
             }
             if (this.#wheelListener) {
                 gameObjects.off('wheel', this.#wheelListener);

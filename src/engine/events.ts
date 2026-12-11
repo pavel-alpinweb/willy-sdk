@@ -16,9 +16,11 @@ export const InputEvents = Object.freeze({
 
 export type InputEventName = (typeof InputEvents)[keyof typeof InputEvents];
 
-export interface PointerTapEvent {
+export interface PointerInputEvent {
     readonly global: PointData;
 }
+
+export type PointerTapEvent = PointerInputEvent;
 
 export interface IEventManager<TEventName extends string = InputEventName> {
     registerInbox(eventBoxName: string, ...eventNames: TEventName[]): void;

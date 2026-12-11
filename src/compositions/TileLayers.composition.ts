@@ -1,7 +1,19 @@
-import { Assets, Rectangle, Texture } from 'pixi.js';
+import { Assets, Rectangle, Sprite, Texture } from 'pixi.js';
 import type { IChunk, IGridStore } from '@/engine/GridStore';
 import type { ISceneGraph } from '@/engine/SceneGraph';
+import type { ISizeUnitsConverter } from '@/engine/SizeUnitsConverter';
 import type { TileFrame, TileLayerData } from '@/engine/TiledParser';
+import type { IPoolManager } from '@/engine/UnorderedPool';
+import type { ObjectType } from '@/compositions/objectTypes';
+import type { TileLayer } from '@/compositions/tileLayers';
+
+export interface Tile {
+    type: ObjectType;
+    sprite: Sprite;
+    x: number;
+    y: number;
+    layer: TileLayer;
+}
 
 export interface ITileLayerMeta {
     layerData: TileLayerData;
@@ -92,5 +104,44 @@ export const tileLayersComposition = {
             Assets.cache.set(cacheKey, texture);
         }
         return texture;
+    },
+
+    createTile<TObj = unknown>(
+        globalTileX: number,
+        globalTileY: number,
+        tileType: ObjectType,
+        layerName: TileLayer,
+        texture: Texture,
+        chunk: IChunk<TObj, Tile>,
+        poolManager: IPoolManager,
+        sizeUnitsConverter: ISizeUnitsConverter,
+        sceneGraph: ISceneGraph,
+    ): void {
+        if (!chunk.tileSpritesContainer) {
+            return;
+        }
+
+        const tile = poolManager.acquire<Tile>(tileType, () => ({
+            type: tileType,
+            sprite: new Sprite(),
+            x: 0,
+            y: 0,
+            layer: layerName,
+        }));
+        tile.x = sizeUnitsConverter.leftPixelOfTile(globalTileX);
+        tile.y = sizeUnitsConverter.topPixelOfTile(globalTileY);
+        tile.layer = layerName;
+        tile.sprite.texture = texture;
+
+        const localTileX = globalTileX - chunk.tileLeft;
+        const localTileY = globalTileY - chunk.tileTop;
+        sceneGraph.addTileSprite(
+            chunk.tileSpritesContainer,
+            tile.sprite,
+            localTileX,
+            localTileY,
+            sizeUnitsConverter,
+        );
+        chunk.setTile(localTileX, localTileY, layerName, tile);
     },
 };
