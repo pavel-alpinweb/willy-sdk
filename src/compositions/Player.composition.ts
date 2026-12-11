@@ -1,12 +1,21 @@
-import { Container, Point, Rectangle, type FederatedPointerEvent } from 'pixi.js'
+import { Rectangle, type Container } from 'pixi.js'
 import type { PixiArmatureDisplay } from 'pixi-dragonbones-runtime'
 import { INITIAL_LIVES, type PlayerStore } from '@/store/player.store'
 import type { AnimationConfig, IAnimationManager } from '@/engine/AnimationManager'
-import type { IEventManager } from '@/engine/events'
+import type { ParticleScope } from '@/engine/ParticlesManager'
+import type { IEventManager, PointerTapEvent } from '@/engine/events'
 import { InputEvents } from '@/engine/events'
 import gameplay from '@/configs/gameplay.json'
 
 export type PlayerAnimationState = 'idle' | 'die'
+export const PLAYER_HIT_EFFECT_ID = 'playerHitSparks'
+export const PLAYER_EXPLOSION_EFFECT_IDS = ['explosionSmoke', 'explosionFire'] as const
+
+export interface PlayerParticleEffects {
+    scope: ParticleScope
+    hit: boolean
+    explosion: boolean
+}
 
 export interface PlayerCreateOptions {
     x?: number
@@ -23,6 +32,7 @@ export interface PlayerInstance {
 
 const DRAGONBONES_DATA_NAME = 'Worker'
 const ARMATURE_NAME = 'Armature'
+const PLAYER_HIT_AREA = new Rectangle(-70, -370, 240, 370)
 
 export const playerComposition = {
     takeDamage(store: PlayerStore): boolean {
@@ -69,8 +79,7 @@ export const playerComposition = {
         display.eventMode = 'static'
         display.cursor = 'pointer'
 
-        // Хитбокс по AABB скелета: x: -70, y: -370, w: 240, h: 370
-        display.hitArea = new Rectangle(-70, -370, 240, 370)
+        display.hitArea = PLAYER_HIT_AREA.clone()
 
         return {
             display,
@@ -137,14 +146,13 @@ export const playerComposition = {
 
     isPointerOverPlayer(
         player: PlayerInstance,
-        event: FederatedPointerEvent,
-        coordinateSpace: Container,
+        event: PointerTapEvent,
     ): boolean {
-        const localPoint = player.display.toLocal(event.global, coordinateSpace)
+        const localPoint = player.display.toLocal(event.global)
         if (player.display.hitArea) {
             return player.display.hitArea.contains(localPoint.x, localPoint.y)
         }
-        return player.display.containsPoint(new Point(event.global.x, event.global.y))
+        return player.display.getLocalBounds().containsPoint(localPoint.x, localPoint.y)
     },
 
     handleInput(
@@ -154,8 +162,9 @@ export const playerComposition = {
         animationManager: IAnimationManager,
         store: PlayerStore,
         coordinateSpace: Container,
+        effects?: PlayerParticleEffects,
     ): void {
-        const pointerEvent = eventManager.pullEvent<FederatedPointerEvent>(
+        const pointerEvent = eventManager.pullEvent<PointerTapEvent>(
             inboxName,
             InputEvents.PointerTap,
         )
@@ -165,7 +174,7 @@ export const playerComposition = {
         const currentStore = store.getState()
         if (currentStore.isDead || currentStore.isGameOver) return
 
-        const isOverPlayer = this.isPointerOverPlayer(player, pointerEvent, coordinateSpace)
+        const isOverPlayer = this.isPointerOverPlayer(player, pointerEvent)
         if (!isOverPlayer) return
 
         const died = this.takeDamage(store)
@@ -173,6 +182,19 @@ export const playerComposition = {
             this.playAnimationOnce(player, animationManager, 'die', () => {
                 this.setGameOver(store, true)
             })
+
+            if (effects?.explosion) {
+                const center = coordinateSpace.toLocal({
+                    x: PLAYER_HIT_AREA.x + PLAYER_HIT_AREA.width / 2,
+                    y: PLAYER_HIT_AREA.y + PLAYER_HIT_AREA.height / 2,
+                }, player.display)
+                for (const effectId of PLAYER_EXPLOSION_EFFECT_IDS) {
+                    effects.scope.play(effectId, center)
+                }
+            }
+        }
+        if (effects?.hit) {
+            effects.scope.play(PLAYER_HIT_EFFECT_ID, coordinateSpace.toLocal(pointerEvent.global))
         }
     },
 

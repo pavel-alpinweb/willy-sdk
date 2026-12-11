@@ -25,6 +25,55 @@
     "pointLightTexture": {
       "key": "pointLightTexture",
       "filePath": "animations/worker/Worker_tex.png"
+    },
+    "metalSpark": {
+      "key": "metalSpark",
+      "filePath": "vfx/spark-grain.png"
+    },
+    "firePuff": {
+      "key": "firePuff",
+      "filePath": "vfx/fire-particle.png"
+    },
+    "smokePuff": {
+      "key": "smokePuff",
+      "filePath": "vfx/smoke-particle.png"
+    }
+  },
+  "particles": {
+    "effects": {
+      "playerHitSparks": {
+        "textureKey": "metalSpark",
+        "lifetimeMs": { "min": 150, "max": 290 },
+        "quantity": 40,
+        "speedPxPerSec": { "min": 130, "max": 310 },
+        "angleDegrees": { "min": 0, "max": 360 },
+        "acceleration": { "x": 0, "y": 550 },
+        "sizePx": 30,
+        "scale": { "start": 1, "end": 0.55 },
+        "alpha": { "start": 1, "end": 0 }
+      },
+      "explosionFire": {
+        "textureKey": "firePuff",
+        "lifetimeMs": { "min": 150, "max": 260 },
+        "quantity": 32,
+        "speedPxPerSec": { "min": 220, "max": 540 },
+        "angleDegrees": { "min": 0, "max": 360 },
+        "acceleration": { "x": 0, "y": -250 },
+        "sizePx": 76,
+        "scale": { "start": 1.15, "end": 1.5 },
+        "alpha": { "start": 1, "end": 0 }
+      },
+      "explosionSmoke": {
+        "textureKey": "smokePuff",
+        "lifetimeMs": { "min": 260, "max": 460 },
+        "quantity": 23,
+        "speedPxPerSec": { "min": 125, "max": 280 },
+        "angleDegrees": { "min": 195, "max": 345 },
+        "acceleration": { "x": 0, "y": -110 },
+        "sizePx": 90,
+        "scale": { "start": 0.95, "end": 1.7 },
+        "alpha": { "start": 0.72, "end": 0 }
+      }
     }
   },
   "shaders": {

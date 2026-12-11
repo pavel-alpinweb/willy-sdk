@@ -16,8 +16,9 @@ import { AudioManager, type IAudioConfig, type IAudioManager } from '@/engine/Au
 import { SceneManager, type ISceneManager } from '@/engine/SceneManager.ts';
 import { SceneGraph, type ISceneGraph } from '@/engine/SceneGraph.ts';
 import { AnimationManager, type IAnimationManager } from '@/engine/AnimationManager.ts';
+import { ParticlesManager, type IParticlesManager, type ParticleEffectsConfig } from '@/engine/ParticlesManager.ts';
 import { Camera, type ICamera, type ICameraConfig } from '@/engine/Camera.ts';
-import { EventManager, InputEvents, type IEventManager } from '@/engine/events.ts';
+import { EventManager, InputEvents, type IEventManager, type PointerTapEvent } from '@/engine/events.ts';
 import { Calendar, type ICalendar, type ICalendarConfig } from '@/engine/Calendar.ts';
 import type { IBorder } from '@/engine/Border.ts';
 
@@ -42,6 +43,7 @@ export interface IGameConfig {
     shaders?: ILightManagerConfig['shaders'] & Record<string, IAssetConfig>;
     tiledMaps?: Record<string, IAssetConfig>;
     dragonBones?: Record<string, IDragonBonesAssetConfig>;
+    particles?: { effects: ParticleEffectsConfig };
     [key: string]: unknown;
 }
 
@@ -69,6 +71,7 @@ export interface IGame {
     readonly audioManager: IAudioManager;
     readonly sceneManager: ISceneManager | null;
     readonly animationManager: IAnimationManager;
+    readonly particlesManager: IParticlesManager;
     readonly camera: ICamera | null;
     readonly calendar: ICalendar | null;
     readonly eventManager: IEventManager<string>;
@@ -95,6 +98,7 @@ export class Game implements IGame {
     public readonly audioManager: IAudioManager;
     public sceneManager: ISceneManager | null = null;
     public readonly animationManager: IAnimationManager;
+    public readonly particlesManager: IParticlesManager;
     public camera: ICamera | null = null;
     public calendar: ICalendar | null = null;
     public readonly eventManager: IEventManager<string>;
@@ -112,6 +116,7 @@ export class Game implements IGame {
         this.collisionManager = new CollisionManager();
         this.audioManager = new AudioManager();
         this.animationManager = new AnimationManager();
+        this.particlesManager = new ParticlesManager();
         this.eventManager = new EventManager<string>();
 
         this.view = {
@@ -168,6 +173,7 @@ export class Game implements IGame {
 
         this.sceneManager = new SceneManager(app.ticker);
         this.animationManager.init(app.ticker);
+        this.particlesManager.init(app.ticker, config.particles?.effects);
 
         const sceneGraph = this.#createSceneGraph();
 
@@ -208,6 +214,7 @@ export class Game implements IGame {
         if (this.#destroyed) return;
         this.sceneManager?.pauseCurrentScene();
         this.animationManager.pause();
+        this.particlesManager.pause();
         this.audioManager.pauseAll();
         this.eventManager.clearAllEvents();
     }
@@ -217,6 +224,7 @@ export class Game implements IGame {
         this.eventManager.clearAllEvents();
         this.sceneManager?.resumeCurrentScene();
         this.animationManager.resume();
+        this.particlesManager.resume();
         this.audioManager.resumeAll();
     }
 
@@ -234,6 +242,7 @@ export class Game implements IGame {
         }
 
         this.animationManager.destroy();
+        this.particlesManager.destroy();
         this.audioManager.stopAll();
         this.collisionManager.unregisterAllBodies();
         this.collisionManager.unregisterAllHandlers();
@@ -488,7 +497,8 @@ export class Game implements IGame {
 
         this.#pointerTapListener = (event: FederatedPointerEvent) => {
             if (this.sceneManager?.isCurrentSceneRunning()) {
-                this.eventManager.pushEvent(InputEvents.PointerTap, event);
+                // Pixi recycles the pointer event before the scene reads its inbox.
+                this.eventManager.pushEvent<PointerTapEvent>(InputEvents.PointerTap, { global: event.global.clone() });
             }
         };
         this.#wheelListener = (event: FederatedWheelEvent) => {

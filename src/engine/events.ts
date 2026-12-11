@@ -1,3 +1,5 @@
+import type { PointData } from 'pixi.js';
+
 export const InputEvents = Object.freeze({
     KeyW: 'KeyW',
     KeyA: 'KeyA',
@@ -13,6 +15,10 @@ export const InputEvents = Object.freeze({
 });
 
 export type InputEventName = (typeof InputEvents)[keyof typeof InputEvents];
+
+export interface PointerTapEvent {
+    readonly global: PointData;
+}
 
 export interface IEventManager<TEventName extends string = InputEventName> {
     registerInbox(eventBoxName: string, ...eventNames: TEventName[]): void;
