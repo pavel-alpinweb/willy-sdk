@@ -22,6 +22,7 @@ import { EventManager, InputEvents, type IEventManager, type PointerTapEvent } f
 import { Calendar, type ICalendar, type ICalendarConfig } from '@/engine/Calendar.ts';
 import type { IBorder } from '@/engine/Border.ts';
 import type { ISizeUnitsConverterConfig } from '@/engine/SizeUnitsConverter.ts';
+import type { IScene3DManager } from '@/engine/Scene3DManager.ts';
 
 export interface IAssetConfig {
     key: string;
@@ -37,12 +38,15 @@ export interface IDragonBonesAssetConfig {
 }
 
 export interface IGameConfig {
+    enable3D?: boolean;
+    background?: string;
     audio?: Record<string, IAudioConfig>;
     camera?: ICameraConfig;
     time?: ICalendarConfig & ILightManagerConfig['time'];
     img?: ILightManagerConfig['img'] & Record<string, IAssetConfig>;
     shaders?: ILightManagerConfig['shaders'] & Record<string, IAssetConfig>;
     tiledMaps?: Record<string, IAssetConfig>;
+    models3d?: Record<string, IAssetConfig>;
     dragonBones?: Record<string, IDragonBonesAssetConfig>;
     particles?: { effects: ParticleEffectsConfig };
     mainScene?: {
@@ -74,6 +78,7 @@ export interface IGame {
     readonly collisionManager: ICollisionManager;
     readonly audioManager: IAudioManager;
     readonly sceneManager: ISceneManager | null;
+    readonly scene3DManager: IScene3DManager | null;
     readonly animationManager: IAnimationManager;
     readonly particlesManager: IParticlesManager;
     readonly camera: ICamera | null;
@@ -101,6 +106,7 @@ export class Game implements IGame {
     public readonly collisionManager: ICollisionManager;
     public readonly audioManager: IAudioManager;
     public sceneManager: ISceneManager | null = null;
+    public scene3DManager: IScene3DManager | null = null;
     public readonly animationManager: IAnimationManager;
     public readonly particlesManager: IParticlesManager;
     public camera: ICamera | null = null;
@@ -139,6 +145,11 @@ export class Game implements IGame {
         }
 
         const { container, canvas, config, signal, onProgress } = options;
+        // The 3D package must register its backend before Pixi starts the renderer.
+        const needs3D = config.enable3D || Object.keys(config.models3d ?? {}).length > 0;
+        const scene3D = needs3D ? await import('@/engine/Scene3DManager.ts') : null;
+        if (this.#destroyed || signal?.aborted) return;
+
         this.view.domContainer = container;
         this.config = config;
 
@@ -154,7 +165,7 @@ export class Game implements IGame {
             canvas,
             width: initialWidth,
             height: initialHeight,
-            background: '#1099BB',
+            background: config.background ?? '#1099BB',
             preference: 'webgl',
             antialias: true,
             autoDensity: true,
@@ -180,6 +191,10 @@ export class Game implements IGame {
         this.particlesManager.init(config.particles?.effects);
 
         const sceneGraph = this.#createSceneGraph();
+        if (scene3D) {
+            const modelKeys = Object.values(config.models3d ?? {}).map(({ key }) => key);
+            this.scene3DManager = new scene3D.Scene3DManager(sceneGraph.stage, sceneGraph.overlayLayer, modelKeys);
+        }
 
         if (config.camera) {
             this.camera = new Camera(initialWidth, initialHeight, config.camera);
@@ -244,6 +259,9 @@ export class Game implements IGame {
             this.sceneManager.destroy();
             this.sceneManager = null;
         }
+
+        this.scene3DManager?.destroy();
+        this.scene3DManager = null;
 
         this.animationManager.destroy();
         this.particlesManager.destroy();
@@ -430,6 +448,7 @@ export class Game implements IGame {
             { groupName: 'img', items: config.img },
             { groupName: 'shaders', items: config.shaders, parser: 'text' },
             { groupName: 'tiledMaps', items: config.tiledMaps },
+            { groupName: 'models3d', items: config.models3d },
         ];
 
         const seenKeys = new Set<string>();

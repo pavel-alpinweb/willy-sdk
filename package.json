@@ -16,6 +16,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "@pixi/3d": "0.1.0",
     "howler": "^2.2.4",
     "i18next": "^26.7.2",
     "immer": "^11.2.14",

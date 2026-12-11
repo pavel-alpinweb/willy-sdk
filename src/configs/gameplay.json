@@ -1,4 +1,22 @@
 {
+  "mainMenu": {
+    "background": "#426580",
+    "islandCamera": {
+      "fovDegrees": 38,
+      "periodSeconds": 36,
+      "startAngleDegrees": 25,
+      "elevationDegrees": 16,
+      "tiltDegrees": 8,
+      "radiusXMultiplier": 1.12,
+      "radiusZMultiplier": 1.32
+    },
+    "models3d": {
+      "floatingIsland": {
+        "key": "floatingIsland",
+        "filePath": "3D/floating-island.glb"
+      }
+    }
+  },
   "camera": {
     "deadZoneLeftIndent": 0.4,
     "deadZoneRightIndent": 0.4,
