@@ -1,7 +1,13 @@
 import { type Ticker } from 'pixi.js'
 import type { IScene } from '@/engine/SceneManager'
 import type { IGame } from '@/engine/Game.ts'
-import { playerComposition, type PlayerInstance } from '@/compositions/Player.composition'
+import {
+    PLAYER_EXPLOSION_EFFECT_IDS,
+    PLAYER_HIT_EFFECT_ID,
+    playerComposition,
+    type PlayerInstance,
+    type PlayerParticleEffects,
+} from '@/compositions/Player.composition'
 import type { PlayerStore } from '@/store/player.store'
 import type { DaylightStore } from '@/store/daylight.store'
 import { InputEvents } from '@/engine/events'
@@ -13,6 +19,7 @@ export class MainScene implements IScene {
     private readonly store: PlayerStore
     private readonly daylightStore: DaylightStore
     private player: PlayerInstance | null = null
+    private playerEffects?: PlayerParticleEffects
     private isStarted: boolean = false
 
     constructor(game: IGame, store: PlayerStore, daylightStore: DaylightStore) {
@@ -31,7 +38,20 @@ export class MainScene implements IScene {
         const player = playerComposition.createPlayer(this.game.animationManager, { scale: 0.8 })
         this.player = player
 
-        this.game.view.sceneGraph?.addObjSprite(player.display)
+        const sceneGraph = this.game.view.sceneGraph
+        sceneGraph?.addObjSprite(player.display)
+        const presets = this.game.config?.particles?.effects
+        if (sceneGraph && presets) {
+            const hit = Boolean(presets[PLAYER_HIT_EFFECT_ID])
+            const explosion = PLAYER_EXPLOSION_EFFECT_IDS.every((id) => Boolean(presets[id]))
+            if (hit || explosion) {
+                this.playerEffects = {
+                    scope: this.game.particlesManager.createScope(sceneGraph.objectsSpriteContainer),
+                    hit,
+                    explosion,
+                }
+            }
+        }
 
         playerComposition.setAnimationState(player, this.game.animationManager, 'idle')
 
@@ -47,8 +67,7 @@ export class MainScene implements IScene {
 
         if (!this.player) return
 
-        const targetContainer =
-            this.game.view.sceneGraph?.objectsSpriteContainer ?? this.game.view.sceneGraph?.stage
+        const targetContainer = this.game.view.sceneGraph?.objectsSpriteContainer
         if (!targetContainer) return
 
         playerComposition.handleInput(
@@ -58,6 +77,7 @@ export class MainScene implements IScene {
             this.game.animationManager,
             this.store,
             targetContainer,
+            this.playerEffects,
         )
     }
 
@@ -85,6 +105,8 @@ export class MainScene implements IScene {
         this.daylightStore.setState({ period: null })
 
         this.game.eventManager.unregisterInbox(MAIN_SCENE_INBOX)
+        this.playerEffects?.scope.destroy()
+        this.playerEffects = undefined
 
         if (this.player) {
             playerComposition.destroyPlayer(this.player, this.game.animationManager)
