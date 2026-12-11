@@ -1,9 +1,9 @@
 import { createStore } from 'zustand/vanilla'
 import { immer } from 'zustand/middleware/immer'
-import type { DaylightPeriod } from '@/engine/Calendar'
+import type { IDaylightPeriod } from '@/engine/Calendar'
 
 interface DaylightState {
-    period: DaylightPeriod | null
+    period: IDaylightPeriod | null
 }
 
 export const createDaylightStore = () => createStore<DaylightState>()(

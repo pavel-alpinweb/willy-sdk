@@ -24,7 +24,7 @@ export interface ICalendarConfig {
     startPhaseProgress: number;
 }
 
-export interface DaylightPeriod {
+export interface IDaylightPeriod {
     durationMs: number;
     remainingMs: number;
     isNight: boolean;
@@ -44,7 +44,7 @@ export interface ICalendar {
     isCurrentPhaseBetween(phaseStart: DayPhase, phaseEnd: DayPhase): boolean;
     getCurrentPhase(): DayPhase;
     getCurrentPhaseProgress(): number;
-    getCurrentDaylightPeriod(): DaylightPeriod;
+    getCurrentDaylightPeriod(): IDaylightPeriod;
     getTotalDays(): number;
     getTotalMs(): number;
     getDaysSince(startDay: number): number;
@@ -146,7 +146,7 @@ export class Calendar implements ICalendar {
         return this.#getMsSincePhaseStart() / this.#getDayPhaseDuration(this.currentPhase);
     }
 
-    getCurrentDaylightPeriod(): DaylightPeriod {
+    getCurrentDaylightPeriod(): IDaylightPeriod {
         const nightStartMs = this.#getElapsedMsBeforeDayPhase(dayPhases.night);
         const isNight = this.isNight();
         const endMs = isNight ? this.#getTotalDayDurationInMs() : nightStartMs;
