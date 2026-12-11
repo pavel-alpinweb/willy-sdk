@@ -5,17 +5,15 @@ import {
     ParticleContainer,
     Point,
     Texture,
-    UPDATE_PRIORITY,
     type Container,
     type PointData,
-    type Ticker,
 } from 'pixi.js';
 import { UnorderedPool } from './UnorderedPool';
 
 type ParticleRange = number | { min: number; max: number };
 type ParticleTransition = { start: number; end: number };
 
-export interface ParticleEffectConfig {
+export interface IParticleEffectConfig {
     textureKey: string;
     lifetimeMs: ParticleRange;
     quantity?: number;
@@ -28,48 +26,47 @@ export interface ParticleEffectConfig {
     alpha?: ParticleTransition;
 }
 
-export type ParticleEffectsConfig = Record<string, ParticleEffectConfig>;
+export type ParticleEffectsConfig = Record<string, IParticleEffectConfig>;
 
 /** A point in the scope container, or an offset in an object's local coordinates. */
 export type ParticleOrigin = PointData | { target: Container; offset?: PointData };
 
-export interface ParticleEmitterOptions {
+export interface IParticleEmitterOptions {
     /** Resamples the target each frame. The default captures its position at creation. */
     follow?: boolean;
     emitting?: boolean;
 }
 
-export interface ParticleEffectHandle {
+export interface IParticleEffectHandle {
     destroy(): void;
 }
 
-export interface ParticleEmitterHandle extends ParticleEffectHandle {
+export interface IParticleEmitterHandle extends IParticleEffectHandle {
     /** Controls future emissions. Live particles keep aging. */
     setEmitting(emitting: boolean): void;
 }
 
-export interface ParticleScope {
+export interface IParticleScope {
     /** Emits a single burst at the supplied position. */
-    play(effectId: string, origin: ParticleOrigin): ParticleEffectHandle;
-    createEmitter(effectId: string, origin: ParticleOrigin, options?: ParticleEmitterOptions): ParticleEmitterHandle;
+    play(effectId: string, origin: ParticleOrigin): IParticleEffectHandle;
+    createEmitter(effectId: string, origin: ParticleOrigin, options?: IParticleEmitterOptions): IParticleEmitterHandle;
     destroy(): void;
 }
 
 export interface IParticlesManager {
-    init(ticker: Ticker, effects?: ParticleEffectsConfig): void;
-    createScope(container: Container): ParticleScope;
-    pause(): void;
-    resume(): void;
+    init(effects?: ParticleEffectsConfig): void;
+    createScope(container: Container): IParticleScope;
+    updateParticles(deltaMs: number): void;
     destroy(): void;
 }
 
-interface ResolvedEffect {
-    config: ParticleEffectConfig;
+interface IResolvedEffect {
+    config: IParticleEffectConfig;
     texture: Texture;
     baseScale: number;
 }
 
-interface ParticleState {
+interface IParticleState {
     renderable: Particle;
     batch?: ParticleBatch;
     ageMs: number;
@@ -78,9 +75,9 @@ interface ParticleState {
     velocityY: number;
 }
 
-interface EffectInstance {
-    effect: ResolvedEffect;
-    particles: Set<ParticleState>;
+interface IEffectInstance {
+    effect: IResolvedEffect;
+    particles: Set<IParticleState>;
     position: Point;
     previousPosition: Point;
     followTarget?: { target: Container; offset: PointData };
@@ -91,9 +88,9 @@ interface EffectInstance {
     finished: boolean;
 }
 
-interface ScopeState {
+interface IScopeState {
     container: Container;
-    instances: Set<EffectInstance>;
+    instances: Set<IEffectInstance>;
     batches: Set<ParticleBatch>;
 }
 
@@ -131,16 +128,15 @@ const DEFAULT_ANGLE = { min: 0, max: 360 };
 const MAX_PARTICLES = 2_000;
 
 export class ParticlesManager implements IParticlesManager {
-    #ticker: Ticker | null = null;
-    #paused = false;
-    #effects = new Map<string, ResolvedEffect>();
-    #scopes = new Set<ScopeState>();
-    #pool = new UnorderedPool<ParticleState>();
+    #initialized = false;
+    #effects = new Map<string, IResolvedEffect>();
+    #scopes = new Set<IScopeState>();
+    #pool = new UnorderedPool<IParticleState>();
 
-    public init(ticker: Ticker, effects: ParticleEffectsConfig = {}): void {
-        if (this.#ticker) throw new Error('ParticlesManager is already initialized.');
+    public init(effects: ParticleEffectsConfig = {}): void {
+        if (this.#initialized) throw new Error('ParticlesManager is already initialized.');
 
-        const resolved = new Map<string, ResolvedEffect>();
+        const resolved = new Map<string, IResolvedEffect>();
         for (const [id, config] of Object.entries(effects)) {
             validateEffect(id, config);
             const texture = Assets.get<Texture | undefined>(config.textureKey);
@@ -156,23 +152,20 @@ export class ParticlesManager implements IParticlesManager {
         }
 
         this.#effects = resolved;
-        this.#ticker = ticker;
-        ticker.add(this.#tick, null, UPDATE_PRIORITY.NORMAL - 2);
+        this.#initialized = true;
     }
 
-    public createScope(container: Container): ParticleScope {
-        if (!this.#ticker) throw new Error('ParticlesManager must be initialized before creating a scope.');
+    public createScope(container: Container): IParticleScope {
+        if (!this.#initialized) throw new Error('ParticlesManager must be initialized before creating a scope.');
         if (container.destroyed) throw new Error('Cannot create a particle scope in a destroyed container.');
 
-        const scope: ScopeState = { container, instances: new Set(), batches: new Set() };
+        const scope: IScopeState = { container, instances: new Set(), batches: new Set() };
         this.#scopes.add(scope);
         return {
             play: (effectId, origin) => {
                 const instance = this.#createInstance(scope, effectId, origin);
-                if (!this.#paused) {
-                    this.#emit(scope, instance, 1);
-                    instance.finished = true;
-                }
+                this.#emit(scope, instance, 1);
+                instance.finished = true;
                 return { destroy: () => this.#destroyInstance(scope, instance) };
             },
             createEmitter: (effectId, origin, options = {}) => {
@@ -191,33 +184,40 @@ export class ParticlesManager implements IParticlesManager {
         };
     }
 
-    public pause(): void {
-        this.#paused = true;
-    }
-
-    public resume(): void {
-        if (!this.#paused) return;
+    public updateParticles(deltaMs: number): void {
         for (const scope of this.#scopes) {
-            for (const instance of scope.instances) instance.hasPreviousPosition = false;
+            if (scope.container.destroyed) {
+                this.#destroyScope(scope);
+                continue;
+            }
+            if (!(deltaMs > 0) || !Number.isFinite(deltaMs)) continue;
+
+            for (const instance of scope.instances) {
+                this.#updateInstanceParticles(scope, instance, deltaMs);
+                if (instance.followTarget?.target.destroyed) {
+                    instance.followTarget = undefined;
+                    instance.finished = true;
+                }
+                if (!instance.finished && instance.emitting) this.#updateEmission(scope, instance, deltaMs);
+                if (instance.finished && instance.particles.size === 0) scope.instances.delete(instance);
+            }
+            for (const batch of scope.batches) batch.updateParticleBounds();
         }
-        this.#paused = false;
     }
 
     public destroy(): void {
-        this.#ticker?.remove(this.#tick);
-        this.#ticker = null;
+        this.#initialized = false;
         for (const scope of this.#scopes) this.#destroyScope(scope);
-        this.#pool = new UnorderedPool<ParticleState>();
+        this.#pool = new UnorderedPool<IParticleState>();
         this.#effects.clear();
-        this.#paused = false;
     }
 
     #createInstance(
-        scope: ScopeState,
+        scope: IScopeState,
         id: string,
         origin: ParticleOrigin,
-        options?: ParticleEmitterOptions,
-    ): EffectInstance {
+        options?: IParticleEmitterOptions,
+    ): IEffectInstance {
         if (!this.#scopes.has(scope) || scope.container.destroyed) {
             throw new Error('Cannot play a particle effect in a destroyed scope.');
         }
@@ -227,7 +227,7 @@ export class ParticlesManager implements IParticlesManager {
         if (intervalMs === undefined) throw new Error(`Particle emitter "${id}" requires emissionIntervalMs.`);
 
         const position = new Point();
-        let followTarget: EffectInstance['followTarget'];
+        let followTarget: IEffectInstance['followTarget'];
         if ('target' in origin) {
             const { target, offset = ZERO } = origin;
             if (target.destroyed) throw new Error('Cannot emit particles from a destroyed object.');
@@ -238,7 +238,7 @@ export class ParticlesManager implements IParticlesManager {
             position.copyFrom(origin);
         }
 
-        const instance: EffectInstance = {
+        const instance: IEffectInstance = {
             effect,
             particles: new Set(),
             position,
@@ -254,29 +254,7 @@ export class ParticlesManager implements IParticlesManager {
         return instance;
     }
 
-    #tick = (ticker: Ticker): void => {
-        const deltaMs = ticker.deltaMS;
-        for (const scope of this.#scopes) {
-            if (scope.container.destroyed) {
-                this.#destroyScope(scope);
-                continue;
-            }
-            if (this.#paused || !(deltaMs > 0) || !Number.isFinite(deltaMs)) continue;
-
-            for (const instance of scope.instances) {
-                this.#updateParticles(scope, instance, deltaMs);
-                if (instance.followTarget?.target.destroyed) {
-                    instance.followTarget = undefined;
-                    instance.finished = true;
-                }
-                if (!instance.finished && instance.emitting) this.#updateEmission(scope, instance, deltaMs);
-                if (instance.finished && instance.particles.size === 0) scope.instances.delete(instance);
-            }
-            for (const batch of scope.batches) batch.updateParticleBounds();
-        }
-    };
-
-    #updateEmission(scope: ScopeState, instance: EffectInstance, deltaMs: number): void {
+    #updateEmission(scope: IScopeState, instance: IEffectInstance, deltaMs: number): void {
         if (instance.intervalMs === 0) {
             this.#emit(scope, instance, 1);
             instance.finished = true;
@@ -301,8 +279,8 @@ export class ParticlesManager implements IParticlesManager {
     }
 
     #emit(
-        scope: ScopeState,
-        instance: EffectInstance,
+        scope: IScopeState,
+        instance: IEffectInstance,
         emissions: number,
         timing?: { firstMs: number; deltaMs: number },
     ): void {
@@ -345,7 +323,7 @@ export class ParticlesManager implements IParticlesManager {
         batch.updateParticleBounds(startIndex);
     }
 
-    #getBatch(scope: ScopeState, texture: Texture): ParticleBatch {
+    #getBatch(scope: IScopeState, texture: Texture): ParticleBatch {
         // Batch only consecutive draws to preserve blending and scene order across textures.
         const lastChild = scope.container.children.at(-1);
         if (lastChild instanceof ParticleBatch && scope.batches.has(lastChild) && lastChild.texture.source === texture.source) {
@@ -358,10 +336,10 @@ export class ParticlesManager implements IParticlesManager {
         return batch;
     }
 
-    #updateParticles(scope: ScopeState, instance: EffectInstance, deltaMs: number): void {
+    #updateInstanceParticles(scope: IScopeState, instance: IEffectInstance, deltaMs: number): void {
         const { x: accelerationX, y: accelerationY } = instance.effect.config.acceleration ?? ZERO;
         const seconds = deltaMs / 1000;
-        let expired: ParticleState[] | undefined;
+        let expired: IParticleState[] | undefined;
         for (const particle of instance.particles) {
             particle.ageMs += deltaMs;
             if (particle.ageMs >= particle.lifetimeMs || particle.batch?.destroyed) {
@@ -378,7 +356,7 @@ export class ParticlesManager implements IParticlesManager {
         if (expired) this.#releaseParticles(scope, instance, expired);
     }
 
-    #applyAppearance(particle: ParticleState, effect: ResolvedEffect): void {
+    #applyAppearance(particle: IParticleState, effect: IResolvedEffect): void {
         const progress = particle.ageMs / particle.lifetimeMs;
         const { scale = DEFAULT_SCALE, alpha = DEFAULT_ALPHA } = effect.config;
         const renderedScale = effect.baseScale * lerp(scale.start, scale.end, progress);
@@ -387,7 +365,7 @@ export class ParticlesManager implements IParticlesManager {
         particle.renderable.alpha = lerp(alpha.start, alpha.end, progress);
     }
 
-    #releaseParticles(scope: ScopeState, instance: EffectInstance, particles: Iterable<ParticleState>): void {
+    #releaseParticles(scope: IScopeState, instance: IEffectInstance, particles: Iterable<IParticleState>): void {
         const removals = new Map<ParticleBatch, Particle[]>();
         for (const particle of particles) {
             const { batch } = particle;
@@ -415,14 +393,14 @@ export class ParticlesManager implements IParticlesManager {
         }
     }
 
-    #destroyInstance(scope: ScopeState, instance: EffectInstance): void {
+    #destroyInstance(scope: IScopeState, instance: IEffectInstance): void {
         this.#releaseParticles(scope, instance, instance.particles);
         instance.followTarget = undefined;
         instance.finished = true;
         scope.instances.delete(instance);
     }
 
-    #destroyScope(scope: ScopeState): void {
+    #destroyScope(scope: IScopeState): void {
         for (const batch of scope.batches) {
             batch.particleChildren.length = 0;
             if (!batch.destroyed) batch.destroy();
@@ -440,7 +418,7 @@ function lerp(start: number, end: number, progress: number): number {
     return start * (1 - progress) + end * progress;
 }
 
-function validateEffect(id: string, config: ParticleEffectConfig): void {
+function validateEffect(id: string, config: IParticleEffectConfig): void {
     if (!config || typeof config.textureKey !== 'string' || !config.textureKey.trim()) {
         throw new Error(`Particle effect "${id}" requires textureKey.`);
     }

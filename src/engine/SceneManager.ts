@@ -25,7 +25,6 @@ export class SceneManager implements ISceneManager {
     private nextScene: IScene | null = null;
     private ticker: Ticker | null = null;
     private tickerCallback: ((ticker: Ticker) => void) | null = null;
-    private isPaused: boolean = false;
 
     constructor(ticker: Ticker) {
         this.ticker = ticker;
@@ -45,8 +44,8 @@ export class SceneManager implements ISceneManager {
         }
 
         this.currentScene = newScene;
-        this.isPaused = false;
         this.currentScene.start();
+        this.ticker.start();
     }
 
     public stopCurrentScene(): void {
@@ -60,17 +59,20 @@ export class SceneManager implements ISceneManager {
 
     public pauseCurrentScene(): void {
         this.#assertCurrentSceneExists();
-        this.isPaused = true;
+        this.ticker?.stop();
     }
 
     public resumeCurrentScene(): void {
         this.#assertCurrentSceneExists();
-        this.isPaused = false;
+        this.ticker?.start();
     }
 
     public requestSceneSwitch(newScene: IScene): void {
         this.#assertCurrentSceneExists();
         this.nextScene = newScene;
+        if (!this.ticker?.started) {
+            this.#switchScene();
+        }
     }
 
     public isCurrentSceneExists(): boolean {
@@ -78,11 +80,11 @@ export class SceneManager implements ISceneManager {
     }
 
     public isCurrentSceneRunning(): boolean {
-        return this.isCurrentSceneExists() && !this.isPaused;
+        return this.isCurrentSceneExists() && Boolean(this.ticker?.started);
     }
 
     public isCurrentScenePaused(): boolean {
-        return this.isCurrentSceneExists() && this.isPaused;
+        return this.isCurrentSceneExists() && !this.ticker?.started;
     }
 
     public resize(width: number, height: number): void {
@@ -103,7 +105,7 @@ export class SceneManager implements ISceneManager {
     }
 
     #tick(ticker: Ticker): void {
-        if (this.currentScene && !this.isPaused) {
+        if (this.currentScene) {
             this.currentScene.update(ticker);
         }
         this.#switchScene();

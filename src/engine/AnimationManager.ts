@@ -1,4 +1,4 @@
-import { UPDATE_PRIORITY, type Texture, type Ticker } from 'pixi.js';
+import { type Texture } from 'pixi.js';
 import {
     AnimationState,
     EventObject,
@@ -19,7 +19,6 @@ export interface DragonBonesRawAssets {
 }
 
 export interface IAnimationManager {
-    init(ticker: Ticker): void;
     registerAssets(assets: DragonBonesRawAssets, dataName: string): void;
     createArmature(armatureName: string, dataName?: string): PixiArmatureDisplay;
     play(display: PixiArmatureDisplay, config: AnimationConfig): AnimationState | null;
@@ -29,34 +28,19 @@ export interface IAnimationManager {
         onComplete?: () => void,
     ): () => void;
     destroyArmature(display: PixiArmatureDisplay): void;
-    pause(): void;
-    resume(): void;
+    updateAnimation(deltaMS: number): void;
     destroy(): void;
 }
 
 export class AnimationManager implements IAnimationManager {
-    private ticker: Ticker | null = null;
-    private tickerCallback: ((ticker: Ticker) => void) | null = null;
-    private isPaused: boolean = false;
     private readonly activeArmatures = new Set<PixiArmatureDisplay>();
 
     constructor() {
         PixiFactory.useSharedTicker = false;
     }
 
-    public init(ticker: Ticker): void {
-        if (this.ticker) {
-            return;
-        }
-
-        this.ticker = ticker;
-        this.tickerCallback = (t: Ticker) => {
-            if (!this.isPaused) {
-                PixiFactory.advanceTime(t.deltaMS / 1000);
-            }
-        };
-
-        this.ticker.add(this.tickerCallback, null, UPDATE_PRIORITY.NORMAL - 1);
+    public updateAnimation(deltaMS: number): void {
+        PixiFactory.advanceTime(deltaMS / 1000);
     }
 
     public registerAssets(assets: DragonBonesRawAssets, dataName: string): void {
@@ -183,23 +167,7 @@ export class AnimationManager implements IAnimationManager {
         }
     }
 
-    public pause(): void {
-        this.isPaused = true;
-    }
-
-    public resume(): void {
-        this.isPaused = false;
-    }
-
     public destroy(): void {
-        this.pause();
-
-        if (this.ticker && this.tickerCallback) {
-            this.ticker.remove(this.tickerCallback);
-            this.tickerCallback = null;
-            this.ticker = null;
-        }
-
         for (const display of Array.from(this.activeArmatures)) {
             this.destroyArmature(display);
         }

@@ -21,6 +21,7 @@ import { Camera, type ICamera, type ICameraConfig } from '@/engine/Camera.ts';
 import { EventManager, InputEvents, type IEventManager, type PointerTapEvent } from '@/engine/events.ts';
 import { Calendar, type ICalendar, type ICalendarConfig } from '@/engine/Calendar.ts';
 import type { IBorder } from '@/engine/Border.ts';
+import type { ISizeUnitsConverterConfig } from '@/engine/SizeUnitsConverter.ts';
 
 export interface IAssetConfig {
     key: string;
@@ -44,6 +45,9 @@ export interface IGameConfig {
     tiledMaps?: Record<string, IAssetConfig>;
     dragonBones?: Record<string, IDragonBonesAssetConfig>;
     particles?: { effects: ParticleEffectsConfig };
+    mainScene?: {
+        sizeUnitsConverter: ISizeUnitsConverterConfig;
+    };
     [key: string]: unknown;
 }
 
@@ -172,8 +176,8 @@ export class Game implements IGame {
         }
 
         this.sceneManager = new SceneManager(app.ticker);
-        this.animationManager.init(app.ticker);
-        this.particlesManager.init(app.ticker, config.particles?.effects);
+
+        this.particlesManager.init(config.particles?.effects);
 
         const sceneGraph = this.#createSceneGraph();
 
@@ -208,13 +212,15 @@ export class Game implements IGame {
         this.camera?.resize(safeWidth, safeHeight);
         this.lightManager?.resizePointLightingTexture(safeWidth, safeHeight);
         this.sceneManager?.resize(safeWidth, safeHeight);
+
+        if (!this.app.ticker.started) {
+            this.app.render();
+        }
     }
 
     public pause(): void {
         if (this.#destroyed) return;
         this.sceneManager?.pauseCurrentScene();
-        this.animationManager.pause();
-        this.particlesManager.pause();
         this.audioManager.pauseAll();
         this.eventManager.clearAllEvents();
     }
@@ -223,8 +229,6 @@ export class Game implements IGame {
         if (this.#destroyed) return;
         this.eventManager.clearAllEvents();
         this.sceneManager?.resumeCurrentScene();
-        this.animationManager.resume();
-        this.particlesManager.resume();
         this.audioManager.resumeAll();
     }
 

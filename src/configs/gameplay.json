@@ -4,8 +4,8 @@
     "deadZoneRightIndent": 0.4,
     "deadZoneTopIndent": 0.4,
     "deadZoneBottomIndent": 0.4,
-    "minScale": 0.5,
-    "maxScale": 2,
+    "minScale": 1,
+    "maxScale": 1.5,
     "defaultScale": 1
   },
   "time": {
@@ -37,6 +37,10 @@
     "smokePuff": {
       "key": "smokePuff",
       "filePath": "vfx/smoke-particle.png"
+    },
+    "tomb_walls_floor": {
+      "key": "tomb_walls_floor",
+      "filePath": "img/tomb_walls_floor.png"
     }
   },
   "particles": {
@@ -84,7 +88,12 @@
   },
   "audio": {
   },
-  "tiledMaps": {},
+  "tiledMaps": {
+    "tomb": {
+      "key": "map",
+      "filePath": "tiled/map.json"
+    }
+  },
   "dragonBones": {
     "worker": {
       "dataName": "Worker",
@@ -124,6 +133,15 @@
         "speed": 1.5,
         "playTimes": 1
       }
+    }
+  },
+  "mainScene": {
+    "sizeUnitsConverter": {
+      "tileWidth": 64,
+      "tileHeight": 64,
+      "chunkSizeInTile": 10,
+      "worldWidthInChunk": 2,
+      "worldHeightInChunk": 2
     }
   }
 }
