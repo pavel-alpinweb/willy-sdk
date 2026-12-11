@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
+import { useTranslation } from 'react-i18next'
 import { useStore } from 'zustand'
 import { ROUTES } from '@/router/routes'
 import { playerStore } from '@/store/player.store'
@@ -15,6 +16,9 @@ import { TimeProgressComponent } from '@/ui-components/TimeProgress'
 import { InventoryComponent } from '@/ui-components/Inventory'
 import { PauseModalComponent } from '@/ui-components/PauseMenuModal'
 import { GameResultsModalComponent } from '@/ui-components/GameResultsModal'
+import { PreloaderComponent } from '@/ui-components/Preloader'
+import { UiModal } from '@/ui-components/UiModal'
+import LogoSvg from '@/assets/img/logo/logo.svg?react'
 import gameplay from '@/configs/gameplay.json'
 import './Game.screen.scss'
 
@@ -29,13 +33,14 @@ export function GameScreen() {
     const canvasRef = useRef<HTMLCanvasElement | null>(null)
 
     const navigate = useNavigate()
+    const { t } = useTranslation()
     const lives = useStore(playerStore, (state) => state.lives)
     const maxLives = useStore(playerStore, (state) => state.maxLives)
     const isGameOver = useStore(playerStore, (state) => state.isGameOver)
 
     const [isPaused, setIsPaused] = useState(false)
 
-    const { gameRef } = useGame({
+    const { gameRef, isReady, progress, error } = useGame({
         stageRef,
         canvasRef,
         config: gameplay as IGameConfig,
@@ -70,7 +75,7 @@ export function GameScreen() {
     }
 
     const handleEscape = (event: KeyboardEvent) => {
-        if (isGameOver) return
+        if (isGameOver || !isReady) return
 
         event.preventDefault()
         if (isPaused) {
@@ -81,6 +86,8 @@ export function GameScreen() {
     }
 
     useKeyDown('Escape', handleEscape)
+
+    const preloaderLabel:string = progress >= 1 ? t('preparing_game') : t('loading')
 
     return (
         <div className="game-screen">
@@ -119,6 +126,36 @@ export function GameScreen() {
                     onAgain={handleRestart}
                     onToMenu={handleBackToMenu}
                 />
+
+                {/* 4. Ошибка инициализации игры */}
+                <UiModal
+                    open={Boolean(error)}
+                    onClose={handleBackToMenu}
+                    closeOnBackdrop={false}
+                    closeOnEscape={true}
+                    ariaLabel={t('loading_failed')}
+                >
+                    <div style={{ textAlign: 'center', display: 'flex', flexDirection: 'column', gap: '16px' }}>
+                        <h2>{t('loading_failed')}</h2>
+                        <button
+                            type="button"
+                            className="main-menu__button"
+                            onClick={handleBackToMenu}
+                            style={{ margin: '0 auto' }}
+                        >
+                            {t('to_menu_button')}
+                        </button>
+                    </div>
+                </UiModal>
+
+                {/* 5. Экран загрузки (Preloader) */}
+                <PreloaderComponent
+                    progress={progress}
+                    isShowing={!isReady && !error}
+                    label={preloaderLabel}
+                >
+                    <LogoSvg />
+                </PreloaderComponent>
             </UiViewport>
         </div>
     )

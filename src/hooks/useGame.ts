@@ -11,6 +11,7 @@ export interface UseGameOptions {
 export interface UseGameResult {
     gameRef: RefObject<Game | null>
     isReady: boolean
+    progress: number
     error: Error | null
 }
 
@@ -24,6 +25,7 @@ export function useGame({
     const lifecyclePromiseRef = useRef<Promise<void>>(Promise.resolve())
 
     const [isReady, setIsReady] = useState(false)
+    const [progress, setProgress] = useState(0)
     const [error, setError] = useState<Error | null>(null)
 
     const onReadyRef = useRef(onReady)
@@ -37,6 +39,8 @@ export function useGame({
         let resizeObserver: ResizeObserver | null = null
         const abortController = new AbortController()
         const signal = abortController.signal
+
+        setProgress(0)
 
         const initGame = async () => {
             const canvas = canvasRef.current
@@ -54,6 +58,11 @@ export function useGame({
                     canvas,
                     config: configRef.current,
                     signal,
+                    onProgress: (p) => {
+                        if (!isDisposed && !signal.aborted) {
+                            setProgress(p)
+                        }
+                    },
                 })
             } catch (err) {
                 if (!isDisposed && !signal.aborted) {
@@ -135,6 +144,7 @@ export function useGame({
     return {
         gameRef,
         isReady,
+        progress,
         error,
     }
 }

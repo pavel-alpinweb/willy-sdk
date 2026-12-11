@@ -35,7 +35,10 @@ export interface IVoice {
 }
 
 export interface IAudioManager {
-    loadAllAudioFor(audioConfig: Record<string, IAudioConfig>): Promise<void>;
+    loadAllAudioFor(
+        audioConfig: Record<string, IAudioConfig>,
+        onAssetLoaded?: () => void
+    ): Promise<void>;
     play(key: string): IVoice | undefined;
     playAs3D(key: string, pixelX: number, pixelY: number): IVoice | undefined;
     setVoicePosition(voice: IVoice | null | undefined, pixelX: number, pixelY: number): void;
@@ -72,10 +75,18 @@ export class AudioManager implements IAudioManager {
     private readonly loadedAudio: Record<string, IAudioData> = {};
     private masterLimiter: DynamicsCompressorNode | null = null;
 
-    async loadAllAudioFor(audioConfig: Record<string, IAudioConfig>): Promise<void> {
+    async loadAllAudioFor(
+        audioConfig: Record<string, IAudioConfig>,
+        onAssetLoaded?: () => void
+    ): Promise<void> {
         const clonedConfig = structuredClone(audioConfig);
         Object.values(clonedConfig).forEach(config => this.validateConfig(config));
-        await Promise.all(Object.values(clonedConfig).map(config => this.loadAudio(config)));
+        await Promise.all(
+            Object.values(clonedConfig).map(async config => {
+                await this.loadAudio(config);
+                onAssetLoaded?.();
+            })
+        );
         this.connectMasterLimiter();
     }
 

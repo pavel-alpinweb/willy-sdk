@@ -56,6 +56,7 @@ export interface GameInitOptions {
     canvas: HTMLCanvasElement;
     config: IGameConfig;
     signal?: AbortSignal;
+    onProgress?: (progress: number) => void;
 }
 
 export interface IGame {
@@ -128,7 +129,7 @@ export class Game implements IGame {
             return;
         }
 
-        const { container, canvas, config, signal } = options;
+        const { container, canvas, config, signal, onProgress } = options;
         this.view.domContainer = container;
         this.config = config;
 
@@ -158,16 +159,7 @@ export class Game implements IGame {
 
         this.app = app;
 
-        const assetDescriptors = this.#buildPixiAssetDescriptors(config);
-        const dragonBonesLoaders = this.#loadDragonBonesAssets(config);
-
-        const audioConfig = this.#buildAudioConfig(config.audio);
-
-        await Promise.all([
-            Assets.load(assetDescriptors),
-            this.audioManager.loadAllAudioFor(audioConfig),
-            ...dragonBonesLoaders,
-        ]);
+        await this.#loadAllAssets(config, signal, onProgress);
 
         if (this.#destroyed || signal?.aborted) {
             app.destroy({ removeView: false }, { children: true });
@@ -305,6 +297,105 @@ export class Game implements IGame {
         return `${import.meta.env.BASE_URL}${cleanPath}`;
     }
 
+    async #loadAllAssets(
+        config: IGameConfig,
+        signal?: AbortSignal,
+        onProgress?: (progress: number) => void,
+    ): Promise<void> {
+        const assetDescriptors = this.#buildPixiAssetDescriptors(config);
+        const pixiCount = assetDescriptors.length;
+
+        const audioConfig = this.#buildAudioConfig(config.audio);
+        const audioCount = Object.keys(audioConfig).length;
+
+        const dbEntries = Object.entries(config.dragonBones ?? {});
+        // Каждый DragonBones ассет состоит из 3 ресурсов: ske, texJson, texPng
+        const dragonBonesSubAssetsCount = dbEntries.length * 3;
+
+        const totalAssets = pixiCount + audioCount + dragonBonesSubAssetsCount;
+
+        if (totalAssets === 0) {
+            if (!this.#destroyed && !signal?.aborted) {
+                onProgress?.(1);
+            }
+            return;
+        }
+
+        let loadedPixiProgress = 0;
+        let loadedAudioCount = 0;
+        let loadedDragonBonesCount = 0;
+        let lastReportedProgress = 0;
+
+        const notifyProgress = () => {
+            if (this.#destroyed || signal?.aborted) return;
+            const currentLoaded =
+                loadedPixiProgress * pixiCount +
+                loadedAudioCount +
+                loadedDragonBonesCount;
+
+            const calculatedProgress = Math.min(1, Math.max(0, currentLoaded / totalAssets));
+            if (calculatedProgress > lastReportedProgress) {
+                lastReportedProgress = calculatedProgress;
+                onProgress?.(lastReportedProgress);
+            }
+        };
+
+        notifyProgress();
+
+        const pixiPromise = pixiCount > 0
+            ? Assets.load(assetDescriptors, (progressRatio) => {
+                loadedPixiProgress = progressRatio;
+                notifyProgress();
+            }).then(() => {
+                loadedPixiProgress = 1;
+                notifyProgress();
+            })
+            : Promise.resolve();
+
+        const audioPromise = audioCount > 0
+            ? this.audioManager.loadAllAudioFor(audioConfig, () => {
+                loadedAudioCount++;
+                notifyProgress();
+            })
+            : Promise.resolve();
+
+        const dragonBonesPromises = dbEntries.map(async ([, dbConfig]) => {
+            const skePromise = Assets.load<string | object>(this.#resolvePath(dbConfig.ske)).then((res) => {
+                loadedDragonBonesCount++;
+                notifyProgress();
+                return res;
+            });
+            const texJsonPromise = Assets.load<string | object>(this.#resolvePath(dbConfig.texJson)).then((res) => {
+                loadedDragonBonesCount++;
+                notifyProgress();
+                return res;
+            });
+            const texPngPromise = Assets.load<Texture>(this.#resolvePath(dbConfig.texPng)).then((res) => {
+                loadedDragonBonesCount++;
+                notifyProgress();
+                return res;
+            });
+
+            const [skeData, texData, texImage] = await Promise.all([
+                skePromise,
+                texJsonPromise,
+                texPngPromise,
+            ]);
+
+            this.animationManager.registerAssets(
+                { skeData, texData, texImage },
+                dbConfig.dataName,
+            );
+        });
+
+        await Promise.all([pixiPromise, audioPromise, ...dragonBonesPromises]);
+
+        if (!this.#destroyed && !signal?.aborted) {
+            lastReportedProgress = 1;
+            onProgress?.(1);
+        }
+    }
+
     #buildAudioConfig(audioConfig?: Record<string, IAudioConfig>): Record<string, IAudioConfig> {
         if (!audioConfig) return {};
         const result: Record<string, IAudioConfig> = {};
@@ -315,23 +406,6 @@ export class Game implements IGame {
             };
         }
         return result;
-    }
-
-    #loadDragonBonesAssets(config: IGameConfig): Promise<void>[] {
-        if (!config.dragonBones) return [];
-
-        return Object.entries(config.dragonBones).map(async ([, dbConfig]) => {
-            const [skeData, texData, texImage] = await Promise.all([
-                Assets.load<string | object>(this.#resolvePath(dbConfig.ske)),
-                Assets.load<string | object>(this.#resolvePath(dbConfig.texJson)),
-                Assets.load<Texture>(this.#resolvePath(dbConfig.texPng)),
-            ]);
-
-            this.animationManager.registerAssets(
-                { skeData, texData, texImage },
-                dbConfig.dataName,
-            );
-        });
     }
 
     #buildPixiAssetDescriptors(config: IGameConfig): UnresolvedAsset[] {
