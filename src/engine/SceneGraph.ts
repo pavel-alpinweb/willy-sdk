@@ -1,6 +1,7 @@
 import { Container, type ContainerChild } from 'pixi.js';
 import type { IBorder } from './Border';
 import type { ICamera } from './Camera';
+import type { ISizeUnitsConverter } from './SizeUnitsConverter';
 
 export interface ISceneGraph {
     readonly stage: Container;
@@ -10,8 +11,16 @@ export interface ISceneGraph {
     readonly debugLayer: Container;
     readonly overlayLayer: Container;
 
-    addTileChunkContainer(container: Container): void;
-    setTileChunkPosition(container: Container, chunkX: number, chunkY: number, border: IBorder): void;
+    createTileChunkContainer(chunkX: number, chunkY: number, border: IBorder): Container;
+    destroyTileChunkContainer(container?: Container | null): void;
+    setPositionOfTileChunkContainer(container: Container, chunkX: number, chunkY: number, border: IBorder): void;
+    addTileSprite(
+        chunkContainer: Container,
+        sprite: ContainerChild,
+        localTileX: number,
+        localTileY: number,
+        sizeUnitsConverter: ISizeUnitsConverter,
+    ): void;
     addObjSprite(sprite: ContainerChild): void;
     setObjSpritePosition(
         sprite: ContainerChild,
@@ -49,11 +58,20 @@ export class SceneGraph implements ISceneGraph {
         this.stage.addChild(this.gameObjects, this.overlayLayer);
     }
 
-    public addTileChunkContainer(container: Container): void {
+    public createTileChunkContainer(chunkX: number, chunkY: number, border: IBorder): Container {
+        const container = new Container();
+        container.cullable = true;
+        this.setPositionOfTileChunkContainer(container, chunkX, chunkY, border);
         this.allTileSpritesContainer.addChild(container);
+        return container;
     }
 
-    public setTileChunkPosition(
+    public destroyTileChunkContainer(container?: Container | null): void {
+        container?.removeFromParent();
+        container?.destroy({ children: false });
+    }
+
+    public setPositionOfTileChunkContainer(
         container: Container,
         chunkX: number,
         chunkY: number,
@@ -62,6 +80,20 @@ export class SceneGraph implements ISceneGraph {
         const localLeftOfChunk = border.localLeftPixelOfChunkFromGlobalChunkX(chunkX);
         const localTopOfChunk = border.localTopPixelOfChunkFromGlobalChunkY(chunkY);
         container.position.set(localLeftOfChunk, localTopOfChunk);
+    }
+
+    public addTileSprite(
+        chunkContainer: Container,
+        sprite: ContainerChild,
+        localTileX: number,
+        localTileY: number,
+        sizeUnitsConverter: ISizeUnitsConverter,
+    ): void {
+        const leftTilePixel = sizeUnitsConverter.leftPixelOfTile(localTileX);
+        const topTilePixel = sizeUnitsConverter.topPixelOfTile(localTileY);
+        sprite.setSize(sizeUnitsConverter.tileWidthInPixels(), sizeUnitsConverter.tileHeightInPixels());
+        sprite.position.set(leftTilePixel, topTilePixel);
+        chunkContainer.addChild(sprite);
     }
 
     public addObjSprite(sprite: ContainerChild): void {

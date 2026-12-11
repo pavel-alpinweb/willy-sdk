@@ -1,3 +1,4 @@
+import { type Container } from 'pixi.js';
 import { type IBorder } from './Border';
 import { type ISizeUnitsConverter } from './SizeUnitsConverter';
 
@@ -10,6 +11,7 @@ export interface IShiftBorderResult<TObj = unknown, TTile = unknown> {
 }
 
 export interface IGridStore<TObj = unknown, TTile = unknown> {
+    readonly chunks: readonly IChunk<TObj, TTile>[];
     getChunk(chunkX: number, chunkY: number): IChunk<TObj, TTile> | null;
     getChunkByPixel(pixelX: number, pixelY: number): IChunk<TObj, TTile> | null;
     getTile(globalTileX: number, globalTileY: number, layerName: string): TTile | null;
@@ -34,6 +36,7 @@ export interface IChunk<TObj = unknown, TTile = unknown> {
     readonly pixelLeft: number;
     readonly pixelBottom: number;
     readonly pixelRight: number;
+    tileSpritesContainer?: Container;
 
     addObj(obj: TObj, objType: string): void;
     removeObj(obj: TObj, objType: string): void;
@@ -59,11 +62,15 @@ export interface IChunk<TObj = unknown, TTile = unknown> {
 
 export class GridStore<TObj = unknown, TTile = unknown> implements IGridStore<TObj, TTile> {
     private border: IBorder;
-    private chunks: IChunk<TObj, TTile>[] = [];
+    #chunks: IChunk<TObj, TTile>[] = [];
 
     constructor(border: IBorder) {
         this.border = border;
         this.#shiftToBorder(this.border);
+    }
+
+    public get chunks(): readonly IChunk<TObj, TTile>[] {
+        return this.#chunks;
     }
 
     getChunk(chunkX: number, chunkY: number): IChunk<TObj, TTile> | null {
@@ -74,7 +81,7 @@ export class GridStore<TObj = unknown, TTile = unknown> implements IGridStore<TO
         const localChunkX = this.border.localChunkXFromGlobalChunkX(chunkX);
         const localChunkY = this.border.localChunkYFromGlobalChunkY(chunkY);
         const index = localChunkX + localChunkY * this.border.getSizeUnitsConverter().worldWidthInChunk;
-        return this.chunks[index] ?? null;
+        return this.#chunks[index] ?? null;
     }
 
     getChunkByPixel(pixelX: number, pixelY: number): IChunk<TObj, TTile> | null {
@@ -160,13 +167,13 @@ export class GridStore<TObj = unknown, TTile = unknown> implements IGridStore<TO
         const oldBorder = this.border;
         this.border = newBorder;
 
-        for (const chunk of this.chunks) {
+        for (const chunk of this.#chunks) {
             if (!newBorder.isChunkInBorder(chunk.chunkX, chunk.chunkY)) {
                 removedChunks.push(chunk);
             }
         }
 
-        this.chunks = allChunks;
+        this.#chunks = allChunks;
 
         return { newBorder, oldBorder, createdChunks, removedChunks, retainedChunks };
     }
@@ -182,6 +189,7 @@ export class Chunk<TObj = unknown, TTile = unknown> implements IChunk<TObj, TTil
     readonly pixelLeft: number;
     readonly pixelBottom: number;
     readonly pixelRight: number;
+    public tileSpritesContainer?: Container;
 
     private readonly objectsByType: Record<string, TObj[]> = {};
     private readonly tiles: Array<Record<string, TTile> | undefined> = [];

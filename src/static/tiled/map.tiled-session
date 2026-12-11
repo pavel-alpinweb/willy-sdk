@@ -17,7 +17,7 @@
         },
         "map.tmx": {
             "scale": 4,
-            "selectedLayer": 1,
+            "selectedLayer": 2,
             "viewCenter": {
                 "x": 168.875,
                 "y": 159

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="20" height="20" tilewidth="16" tileheight="16" infinite="0" nextlayerid="3" nextobjectid="1">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="20" height="20" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="2">
  <tileset firstgid="1" name="tomb_walls_floor" tilewidth="16" tileheight="16" tilecount="299" columns="13">
   <image source="../img/tomb_walls_floor.png" width="208" height="368"/>
  </tileset>
@@ -51,4 +51,9 @@
 15,15,15,15,15,15,15,15,16,0,0,0,14,15,15,15,15,15,15,15
 </data>
  </layer>
+ <objectgroup id="3" name="spawn_points_layer">
+  <object id="1" name="player" x="168" y="294.5">
+   <point/>
+  </object>
+ </objectgroup>
 </map>
