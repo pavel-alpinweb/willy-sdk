@@ -172,8 +172,8 @@ export class Game implements IGame {
         }
 
         this.sceneManager = new SceneManager(app.ticker);
-        this.animationManager.init(app.ticker);
-        this.particlesManager.init(app.ticker, config.particles?.effects);
+
+        this.particlesManager.init(config.particles?.effects);
 
         const sceneGraph = this.#createSceneGraph();
 
@@ -208,13 +208,15 @@ export class Game implements IGame {
         this.camera?.resize(safeWidth, safeHeight);
         this.lightManager?.resizePointLightingTexture(safeWidth, safeHeight);
         this.sceneManager?.resize(safeWidth, safeHeight);
+
+        if (!this.app.ticker.started) {
+            this.app.render();
+        }
     }
 
     public pause(): void {
         if (this.#destroyed) return;
         this.sceneManager?.pauseCurrentScene();
-        this.animationManager.pause();
-        this.particlesManager.pause();
         this.audioManager.pauseAll();
         this.eventManager.clearAllEvents();
     }
@@ -223,8 +225,6 @@ export class Game implements IGame {
         if (this.#destroyed) return;
         this.eventManager.clearAllEvents();
         this.sceneManager?.resumeCurrentScene();
-        this.animationManager.resume();
-        this.particlesManager.resume();
         this.audioManager.resumeAll();
     }
 

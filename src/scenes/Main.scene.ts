@@ -20,7 +20,6 @@ export class MainScene implements IScene {
     private readonly daylightStore: DaylightStore
     private player: PlayerInstance | null = null
     private playerEffects?: PlayerParticleEffects
-    private isStarted: boolean = false
 
     constructor(game: IGame, store: PlayerStore, daylightStore: DaylightStore) {
         this.game = game
@@ -29,10 +28,6 @@ export class MainScene implements IScene {
     }
 
     public start(): void {
-        if (this.isStarted) return
-        this.isStarted = true
-        this.syncDaylight()
-
         this.game.eventManager.registerInbox(MAIN_SCENE_INBOX, InputEvents.PointerTap)
 
         const player = playerComposition.createPlayer(this.game.animationManager, { scale: 0.8 })
@@ -61,29 +56,29 @@ export class MainScene implements IScene {
     }
 
     public update(ticker: Ticker): void {
-        if (!this.isStarted) return
-        this.game.calendar?.addMs(ticker.deltaMS)
+        this.game.calendar?.addMs(ticker.deltaMS);
         this.syncDaylight()
 
-        if (!this.player) return
-
         const targetContainer = this.game.view.sceneGraph?.objectsSpriteContainer
-        if (!targetContainer) return
+        if (this.player && targetContainer) {
+            playerComposition.handleInput(
+                this.player,
+                this.game.eventManager,
+                MAIN_SCENE_INBOX,
+                this.game.animationManager,
+                this.store,
+                targetContainer,
+                this.playerEffects,
+            )
+        }
 
-        playerComposition.handleInput(
-            this.player,
-            this.game.eventManager,
-            MAIN_SCENE_INBOX,
-            this.game.animationManager,
-            this.store,
-            targetContainer,
-            this.playerEffects,
-        )
+        this.game.animationManager.updateAnimation(ticker.deltaMS);
+        this.game.particlesManager.updateParticles(ticker.deltaMS);
     }
 
     private syncDaylight(): void {
-        const period = this.game.calendar?.getCurrentDaylightPeriod()
-        if (!period) return
+        const period = this.game.calendar?.getCurrentDaylightPeriod();
+        if (!period) return;
 
         const { durationMs, isNight } = period
         const remainingMs = Math.min(durationMs, Math.ceil(period.remainingMs / 1000) * 1000)
@@ -100,10 +95,7 @@ export class MainScene implements IScene {
     }
 
     public stop(): void {
-        if (!this.isStarted) return
-        this.isStarted = false
         this.daylightStore.setState({ period: null })
-
         this.game.eventManager.unregisterInbox(MAIN_SCENE_INBOX)
         this.playerEffects?.scope.destroy()
         this.playerEffects = undefined

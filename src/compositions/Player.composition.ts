@@ -2,7 +2,7 @@ import { Rectangle, type Container } from 'pixi.js'
 import type { PixiArmatureDisplay } from 'pixi-dragonbones-runtime'
 import { INITIAL_LIVES, type PlayerStore } from '@/store/player.store'
 import type { AnimationConfig, IAnimationManager } from '@/engine/AnimationManager'
-import type { ParticleScope } from '@/engine/ParticlesManager'
+import type { IParticleScope } from '@/engine/ParticlesManager'
 import type { IEventManager, PointerTapEvent } from '@/engine/events'
 import { InputEvents } from '@/engine/events'
 import gameplay from '@/configs/gameplay.json'
@@ -12,7 +12,7 @@ export const PLAYER_HIT_EFFECT_ID = 'playerHitSparks'
 export const PLAYER_EXPLOSION_EFFECT_IDS = ['explosionSmoke', 'explosionFire'] as const
 
 export interface PlayerParticleEffects {
-    scope: ParticleScope
+    scope: IParticleScope
     hit: boolean
     explosion: boolean
 }

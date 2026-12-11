@@ -4,8 +4,8 @@
     "deadZoneRightIndent": 0.4,
     "deadZoneTopIndent": 0.4,
     "deadZoneBottomIndent": 0.4,
-    "minScale": 0.5,
-    "maxScale": 2,
+    "minScale": 1,
+    "maxScale": 1.5,
     "defaultScale": 1
   },
   "time": {
@@ -84,7 +84,12 @@
   },
   "audio": {
   },
-  "tiledMaps": {},
+  "tiledMaps": {
+    "tomb": {
+      "key": "map",
+      "filePath": "tiled/map.json"
+    }
+  },
   "dragonBones": {
     "worker": {
       "dataName": "Worker",
