@@ -54,5 +54,17 @@
   "restart_button": {
     "en": "Restart",
     "ru": "Заново"
+  },
+  "loading": {
+    "en": "Loading...",
+    "ru": "Загрузка..."
+  },
+  "preparing_game": {
+    "en": "Preparing game...",
+    "ru": "Подготовка игры..."
+  },
+  "loading_failed": {
+    "en": "Loading failed",
+    "ru": "Ошибка загрузки"
   }
 }
