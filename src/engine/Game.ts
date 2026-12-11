@@ -21,6 +21,7 @@ import { Camera, type ICamera, type ICameraConfig } from '@/engine/Camera.ts';
 import { EventManager, InputEvents, type IEventManager, type PointerTapEvent } from '@/engine/events.ts';
 import { Calendar, type ICalendar, type ICalendarConfig } from '@/engine/Calendar.ts';
 import type { IBorder } from '@/engine/Border.ts';
+import type { ISizeUnitsConverterConfig } from '@/engine/SizeUnitsConverter.ts';
 
 export interface IAssetConfig {
     key: string;
@@ -44,6 +45,9 @@ export interface IGameConfig {
     tiledMaps?: Record<string, IAssetConfig>;
     dragonBones?: Record<string, IDragonBonesAssetConfig>;
     particles?: { effects: ParticleEffectsConfig };
+    mainScene?: {
+        sizeUnitsConverter: ISizeUnitsConverterConfig;
+    };
     [key: string]: unknown;
 }
 

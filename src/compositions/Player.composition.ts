@@ -5,6 +5,8 @@ import type { AnimationConfig, IAnimationManager } from '@/engine/AnimationManag
 import type { IParticleScope } from '@/engine/ParticlesManager'
 import type { IEventManager, PointerTapEvent } from '@/engine/events'
 import { InputEvents } from '@/engine/events'
+import type { ISceneGraph } from '@/engine/SceneGraph'
+import type { IBorder } from '@/engine/Border'
 import gameplay from '@/configs/gameplay.json'
 
 export type PlayerAnimationState = 'idle' | 'die'
@@ -24,6 +26,8 @@ export interface PlayerCreateOptions {
 }
 
 export interface PlayerInstance {
+    x: number
+    y: number
     display: PixiArmatureDisplay
     currentState: PlayerAnimationState | null
     armatureName: string
@@ -82,6 +86,8 @@ export const playerComposition = {
         display.hitArea = PLAYER_HIT_AREA.clone()
 
         return {
+            x,
+            y,
             display,
             currentState: null,
             armatureName: ARMATURE_NAME,
@@ -89,9 +95,16 @@ export const playerComposition = {
         }
     },
 
-    updatePlayerPosition(player: PlayerInstance, width: number, height: number): void {
-        player.display.x = width / 2
-        player.display.y = height / 2 + 150
+    updatePlayerPosition(
+        player: PlayerInstance,
+        x: number,
+        y: number,
+        sceneGraph: ISceneGraph,
+        border: IBorder,
+    ): void {
+        player.x = x
+        player.y = y
+        sceneGraph.setObjSpritePosition(player.display, x, y, border)
     },
 
     getPlayerAnimationConfig(state: PlayerAnimationState): AnimationConfig | null {
