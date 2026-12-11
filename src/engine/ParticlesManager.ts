@@ -1,7 +1,9 @@
 import {
     Assets,
+    Bounds,
+    Particle,
+    ParticleContainer,
     Point,
-    Sprite,
     Texture,
     UPDATE_PRIORITY,
     type Container,
@@ -67,8 +69,9 @@ interface ResolvedEffect {
     baseScale: number;
 }
 
-interface Particle {
-    sprite: Sprite;
+interface ParticleState {
+    renderable: Particle;
+    batch?: ParticleBatch;
     ageMs: number;
     lifetimeMs: number;
     velocityX: number;
@@ -77,7 +80,7 @@ interface Particle {
 
 interface EffectInstance {
     effect: ResolvedEffect;
-    particles: Set<Particle>;
+    particles: Set<ParticleState>;
     position: Point;
     previousPosition: Point;
     followTarget?: { target: Container; offset: PointData };
@@ -91,6 +94,34 @@ interface EffectInstance {
 interface ScopeState {
     container: Container;
     instances: Set<EffectInstance>;
+    batches: Set<ParticleBatch>;
+}
+
+class ParticleBatch extends ParticleContainer {
+    readonly #bounds = new Bounds();
+
+    constructor(texture: Texture) {
+        super({
+            texture,
+            eventMode: 'none',
+            dynamicProperties: { position: true, vertex: true, color: true },
+        });
+    }
+
+    // Pixi's default particle bounds are empty. The scene's lighting filter needs the rendered extent.
+    public override get bounds(): Bounds {
+        return this.#bounds;
+    }
+
+    public updateParticleBounds(startIndex = 0): void {
+        if (startIndex === 0) this.#bounds.clear();
+        for (let index = startIndex; index < this.particleChildren.length; index++) {
+            const { x, y, scaleX, scaleY, texture } = this.particleChildren[index];
+            const halfWidth = texture.orig.width * scaleX / 2;
+            const halfHeight = texture.orig.height * scaleY / 2;
+            this.#bounds.addFrame(x - halfWidth, y - halfHeight, x + halfWidth, y + halfHeight);
+        }
+    }
 }
 
 const ZERO = { x: 0, y: 0 };
@@ -104,8 +135,7 @@ export class ParticlesManager implements IParticlesManager {
     #paused = false;
     #effects = new Map<string, ResolvedEffect>();
     #scopes = new Set<ScopeState>();
-    #pool = new UnorderedPool<Particle>();
-    #sprites = new Set<Sprite>();
+    #pool = new UnorderedPool<ParticleState>();
 
     public init(ticker: Ticker, effects: ParticleEffectsConfig = {}): void {
         if (this.#ticker) throw new Error('ParticlesManager is already initialized.');
@@ -134,7 +164,7 @@ export class ParticlesManager implements IParticlesManager {
         if (!this.#ticker) throw new Error('ParticlesManager must be initialized before creating a scope.');
         if (container.destroyed) throw new Error('Cannot create a particle scope in a destroyed container.');
 
-        const scope: ScopeState = { container, instances: new Set() };
+        const scope: ScopeState = { container, instances: new Set(), batches: new Set() };
         this.#scopes.add(scope);
         return {
             play: (effectId, origin) => {
@@ -177,11 +207,7 @@ export class ParticlesManager implements IParticlesManager {
         this.#ticker?.remove(this.#tick);
         this.#ticker = null;
         for (const scope of this.#scopes) this.#destroyScope(scope);
-        for (const sprite of this.#sprites) {
-            if (!sprite.destroyed) sprite.destroy();
-        }
-        this.#sprites.clear();
-        this.#pool = new UnorderedPool<Particle>();
+        this.#pool = new UnorderedPool<ParticleState>();
         this.#effects.clear();
         this.#paused = false;
     }
@@ -238,7 +264,7 @@ export class ParticlesManager implements IParticlesManager {
             if (this.#paused || !(deltaMs > 0) || !Number.isFinite(deltaMs)) continue;
 
             for (const instance of scope.instances) {
-                this.#updateParticles(instance, deltaMs);
+                this.#updateParticles(scope, instance, deltaMs);
                 if (instance.followTarget?.target.destroyed) {
                     instance.followTarget = undefined;
                     instance.finished = true;
@@ -246,6 +272,7 @@ export class ParticlesManager implements IParticlesManager {
                 if (!instance.finished && instance.emitting) this.#updateEmission(scope, instance, deltaMs);
                 if (instance.finished && instance.particles.size === 0) scope.instances.delete(instance);
             }
+            for (const batch of scope.batches) batch.updateParticleBounds();
         }
     };
 
@@ -279,32 +306,30 @@ export class ParticlesManager implements IParticlesManager {
         emissions: number,
         timing?: { firstMs: number; deltaMs: number },
     ): void {
-        const { config } = instance.effect;
+        const { config, texture } = instance.effect;
         const quantity = config.quantity ?? 1;
         const count = Math.min(emissions * quantity, MAX_PARTICLES - this.#pool.getCountUsedItems());
+        if (count === 0) return;
+
+        const batch = this.#getBatch(scope, texture);
+        const renderables: Particle[] = [];
         const from = instance.hasPreviousPosition ? instance.previousPosition : instance.position;
         for (let index = 0; index < count; index++) {
             const fraction = timing
                 ? (timing.firstMs + Math.floor(index / quantity) * instance.intervalMs) / timing.deltaMs
                 : 1;
             const particle = this.#pool.acquire(() => ({
-                sprite: this.#createSprite(instance.effect.texture),
+                renderable: new Particle({ texture, anchorX: 0.5, anchorY: 0.5 }),
                 ageMs: 0,
                 lifetimeMs: 0,
                 velocityX: 0,
                 velocityY: 0,
             }));
-            if (particle.sprite.destroyed) {
-                this.#sprites.delete(particle.sprite);
-                particle.sprite = this.#createSprite(instance.effect.texture);
-            }
-
-            const { sprite } = particle;
-            sprite.texture = instance.effect.texture;
-            sprite.position.set(
-                lerp(from.x, instance.position.x, fraction),
-                lerp(from.y, instance.position.y, fraction),
-            );
+            const { renderable } = particle;
+            renderable.texture = texture;
+            renderable.x = lerp(from.x, instance.position.x, fraction);
+            renderable.y = lerp(from.y, instance.position.y, fraction);
+            particle.batch = batch;
             const angle = sample(config.angleDegrees ?? DEFAULT_ANGLE) * Math.PI / 180;
             const speed = sample(config.speedPxPerSec ?? 0);
             particle.velocityX = Math.cos(angle) * speed;
@@ -313,57 +338,95 @@ export class ParticlesManager implements IParticlesManager {
             particle.ageMs = 0;
             this.#applyAppearance(particle, instance.effect);
             instance.particles.add(particle);
-            scope.container.addChild(sprite);
+            renderables.push(renderable);
         }
+        const startIndex = batch.particleChildren.length;
+        batch.addParticle(...renderables);
+        batch.updateParticleBounds(startIndex);
     }
 
-    #createSprite(texture: Texture): Sprite {
-        const sprite = new Sprite(texture);
-        sprite.anchor.set(0.5);
-        sprite.eventMode = 'none';
-        this.#sprites.add(sprite);
-        return sprite;
+    #getBatch(scope: ScopeState, texture: Texture): ParticleBatch {
+        // Batch only consecutive draws to preserve blending and scene order across textures.
+        const lastChild = scope.container.children.at(-1);
+        if (lastChild instanceof ParticleBatch && scope.batches.has(lastChild) && lastChild.texture.source === texture.source) {
+            return lastChild;
+        }
+
+        const batch = new ParticleBatch(texture);
+        scope.container.addChild(batch);
+        scope.batches.add(batch);
+        return batch;
     }
 
-    #updateParticles(instance: EffectInstance, deltaMs: number): void {
+    #updateParticles(scope: ScopeState, instance: EffectInstance, deltaMs: number): void {
         const { x: accelerationX, y: accelerationY } = instance.effect.config.acceleration ?? ZERO;
         const seconds = deltaMs / 1000;
+        let expired: ParticleState[] | undefined;
         for (const particle of instance.particles) {
             particle.ageMs += deltaMs;
-            if (particle.ageMs >= particle.lifetimeMs || particle.sprite.destroyed) {
-                this.#releaseParticle(instance, particle);
+            if (particle.ageMs >= particle.lifetimeMs || particle.batch?.destroyed) {
+                (expired ??= []).push(particle);
                 continue;
             }
 
-            particle.sprite.x += (particle.velocityX + accelerationX * seconds / 2) * seconds;
-            particle.sprite.y += (particle.velocityY + accelerationY * seconds / 2) * seconds;
+            particle.renderable.x += (particle.velocityX + accelerationX * seconds / 2) * seconds;
+            particle.renderable.y += (particle.velocityY + accelerationY * seconds / 2) * seconds;
             particle.velocityX += accelerationX * seconds;
             particle.velocityY += accelerationY * seconds;
             this.#applyAppearance(particle, instance.effect);
         }
+        if (expired) this.#releaseParticles(scope, instance, expired);
     }
 
-    #applyAppearance(particle: Particle, effect: ResolvedEffect): void {
+    #applyAppearance(particle: ParticleState, effect: ResolvedEffect): void {
         const progress = particle.ageMs / particle.lifetimeMs;
         const { scale = DEFAULT_SCALE, alpha = DEFAULT_ALPHA } = effect.config;
-        particle.sprite.scale.set(effect.baseScale * lerp(scale.start, scale.end, progress));
-        particle.sprite.alpha = lerp(alpha.start, alpha.end, progress);
+        const renderedScale = effect.baseScale * lerp(scale.start, scale.end, progress);
+        particle.renderable.scaleX = renderedScale;
+        particle.renderable.scaleY = renderedScale;
+        particle.renderable.alpha = lerp(alpha.start, alpha.end, progress);
     }
 
-    #releaseParticle(instance: EffectInstance, particle: Particle): void {
-        if (!particle.sprite.destroyed) particle.sprite.removeFromParent();
-        instance.particles.delete(particle);
-        this.#pool.release(particle);
+    #releaseParticles(scope: ScopeState, instance: EffectInstance, particles: Iterable<ParticleState>): void {
+        const removals = new Map<ParticleBatch, Particle[]>();
+        for (const particle of particles) {
+            const { batch } = particle;
+            if (batch?.destroyed) {
+                scope.batches.delete(batch);
+            } else if (batch) {
+                let renderables = removals.get(batch);
+                if (!renderables) {
+                    renderables = [];
+                    removals.set(batch, renderables);
+                }
+                renderables.push(particle.renderable);
+            }
+            particle.batch = undefined;
+            instance.particles.delete(particle);
+            this.#pool.release(particle);
+        }
+
+        for (const [batch, renderables] of removals) {
+            batch.removeParticle(...renderables);
+            if (batch.particleChildren.length === 0) {
+                scope.batches.delete(batch);
+                batch.destroy();
+            }
+        }
     }
 
     #destroyInstance(scope: ScopeState, instance: EffectInstance): void {
-        for (const particle of instance.particles) this.#releaseParticle(instance, particle);
+        this.#releaseParticles(scope, instance, instance.particles);
         instance.followTarget = undefined;
         instance.finished = true;
         scope.instances.delete(instance);
     }
 
     #destroyScope(scope: ScopeState): void {
+        for (const batch of scope.batches) {
+            batch.particleChildren.length = 0;
+            if (!batch.destroyed) batch.destroy();
+        }
         for (const instance of scope.instances) this.#destroyInstance(scope, instance);
         this.#scopes.delete(scope);
     }
