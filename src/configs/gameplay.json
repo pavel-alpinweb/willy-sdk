@@ -9,11 +9,11 @@
     "defaultScale": 1
   },
   "time": {
-    "hourInSec": 60,
-    "morningInHour": 6,
-    "afternoonInHour": 6,
-    "eveningInHour": 6,
-    "nightInHour": 6,
+    "hourInSec": 6,
+    "morningInHour": 1,
+    "afternoonInHour": 1,
+    "eveningInHour": 1,
+    "nightInHour": 1,
     "startPhase": "morning",
     "startPhaseProgress": 0.5,
     "morningPhaseTransitionFraction": 0.2,

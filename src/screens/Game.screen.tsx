@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { useStore } from 'zustand'
 import { ROUTES } from '@/router/routes'
 import { playerStore } from '@/store/player.store'
+import { createDaylightStore, type DaylightStore } from '@/store/daylight.store'
 import { playerComposition } from '@/compositions/Player.composition'
 import { MainScene } from '@/scenes/Main.scene'
 import { useGame } from '@/hooks/useGame'
@@ -22,10 +23,23 @@ import LogoSvg from '@/assets/img/logo/logo.svg?react'
 import gameplay from '@/configs/gameplay.json'
 import './Game.screen.scss'
 
-const startMainScene = (game: Game) => {
+const startMainScene = (game: Game, daylightStore: DaylightStore) => {
     if (game.sceneManager) {
-        game.sceneManager.startScene(new MainScene(game, playerStore))
+        game.sceneManager.startScene(new MainScene(game, playerStore, daylightStore))
     }
+}
+
+function DaylightWidget({ store }: { store: DaylightStore }) {
+    const period = useStore(store, (state) => state.period)
+    if (!period) return null
+
+    return (
+        <TimeProgressComponent
+            allTime={period.durationMs}
+            remainingTime={period.remainingMs}
+            isNight={period.isNight}
+        />
+    )
 }
 
 export function GameScreen() {
@@ -39,12 +53,13 @@ export function GameScreen() {
     const isGameOver = useStore(playerStore, (state) => state.isGameOver)
 
     const [isPaused, setIsPaused] = useState(false)
+    const [daylightStore] = useState(createDaylightStore)
 
     const { gameRef, isReady, progress, error } = useGame({
         stageRef,
         canvasRef,
         config: gameplay as IGameConfig,
-        onReady: startMainScene,
+        onReady: (game) => startMainScene(game, daylightStore),
     })
 
     const handleBackToMenu = () => {
@@ -67,7 +82,7 @@ export function GameScreen() {
         if (game?.sceneManager) {
             game.sceneManager.stopCurrentScene()
             playerComposition.reset(playerStore)
-            game.sceneManager.startScene(new MainScene(game, playerStore))
+            startMainScene(game, daylightStore)
             setIsPaused(false)
         } else {
             playerComposition.reset(playerStore)
@@ -105,7 +120,7 @@ export function GameScreen() {
                 </UiAnchor>
 
                 <UiAnchor anchor="top-right" offsetX={16} offsetY={16} interactive={false}>
-                    <TimeProgressComponent allTime={60} remainingTime={45} isNight={false} />
+                    <DaylightWidget store={daylightStore} />
                 </UiAnchor>
 
                 <UiAnchor anchor="bottom-center" offsetY={16}>
