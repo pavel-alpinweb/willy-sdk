@@ -42,6 +42,22 @@
   --willy-color-surface-panel: #{p.$color-brown};
   --willy-color-surface-panel-shadow: #{p.$color-brown-dark};
 
+  // Island lighting
+  --willy-color-island-sky: #{p.$color-sky-dusk};
+  --willy-color-island-ground: #{p.$color-warm-ivory};
+  --willy-color-island-sun: #{p.$color-brass-light};
+  --willy-color-island-lantern: #{p.$color-brass};
+
+  // Island materials
+  --willy-color-island-brass: #{p.$color-brass};
+  --willy-color-island-red: #{p.$color-red};
+  --willy-color-island-red-dark: #{p.$color-red-dark};
+  --willy-color-island-red-light: #{p.$color-red-light};
+  --willy-color-island-copper: #{p.$color-copper};
+  --willy-color-island-plaster: #{p.$color-brass-light};
+  --willy-color-island-meadow: #{p.$color-meadow};
+  --willy-color-island-sandstone: #{p.$color-copper-light};
+
   // Typography Colors
   --willy-color-text-primary: #{p.$color-warm-ivory};
   --willy-color-text-secondary: #{p.$color-muted};
