@@ -304,11 +304,9 @@ function calculateNormalizedPlayerVelocityByMouse(
     const distanceX = aimX - player.x
     const distanceY = aimY - player.y
 
-    player.velocity.set(distanceX, distanceY)
+    player.velocity.set(0, 0)
 
     const stopDistance = 5
     const distance = Math.hypot(distanceX, distanceY)
-    if (distance > stopDistance) {
-        player.velocity.set(distanceX / distance, distanceY / distance)
-    }
+    if (distance > stopDistance) player.velocity.set(distanceX / distance, distanceY / distance)
 }
