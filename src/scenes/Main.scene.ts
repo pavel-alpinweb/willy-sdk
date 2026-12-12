@@ -102,6 +102,8 @@ export class MainScene implements IScene {
                 this.game.updateCamera(this.gridStore.getBorder(), player.x, player.y)
             }
         }
+
+        this.game.lightManager.enableAmbientLighting();
     }
 
     public update(ticker: Ticker): void {
@@ -118,6 +120,7 @@ export class MainScene implements IScene {
         playerComposition.handleInput(this.player, this.game.eventManager, MAIN_SCENE_INBOX, this.game.animationManager, this.store, targetContainer, this.playerEffects)
         this.game.animationManager.updateAnimation(ticker.deltaMS)
         this.game.particlesManager.updateParticles(ticker.deltaMS)
+        this.game.lightManager.updateAmbientLighting(this.game.calendar, this.game.app.renderer);
     }
 
     public stop(): void {
