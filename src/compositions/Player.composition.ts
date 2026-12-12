@@ -1,4 +1,4 @@
-import { Rectangle, type Container } from 'pixi.js'
+import {Rectangle, type Container, type Sprite} from 'pixi.js'
 import type { PixiArmatureDisplay } from 'pixi-dragonbones-runtime'
 import { INITIAL_LIVES, type PlayerStore } from '@/store/player.store'
 import type { AnimationConfig, IAnimationManager } from '@/engine/AnimationManager'
@@ -10,6 +10,7 @@ import type { IBorder } from '@/engine/Border'
 import type { ICamera } from '@/engine/Camera'
 import gameplay from '@/configs/gameplay.json'
 import { type IVector, Vector } from "@/engine/Vector.ts";
+import type {ILightManager} from "@/engine/LightManager.ts";
 
 export type PlayerAnimationState = 'idle' | 'run' | 'die'
 export const PLAYER_HIT_EFFECT_ID = 'playerHitSparks'
@@ -34,6 +35,7 @@ export interface PlayerInstance {
     speed: number
     velocity: IVector
     display: PixiArmatureDisplay
+    lightPoint: Sprite
     currentState: PlayerAnimationState | null
     armatureName: string
     activeCancels: Set<() => void>
@@ -77,6 +79,7 @@ export const playerComposition = {
     createPlayer(
         animationManager: IAnimationManager,
         eventManager: IEventManager,
+        lightManager: ILightManager,
         options: PlayerCreateOptions = {},
     ): PlayerInstance {
         eventManager.registerInbox(PLAYER_INBOX, InputEvents.KeyW, InputEvents.KeyA, InputEvents.KeyS, InputEvents.KeyD, InputEvents.PointerHold);
@@ -94,10 +97,14 @@ export const playerComposition = {
 
         display.hitArea = PLAYER_HIT_AREA.clone()
 
+        const lightPoint = lightManager.createLightPointSprite(150, '#E41F24');
+        lightManager.registerLightPointSprite(lightPoint);
+
         return {
             x,
             y,
             speed,
+            lightPoint,
             velocity: new Vector(),
             display,
             currentState: null,
@@ -143,8 +150,10 @@ export const playerComposition = {
         border: IBorder,
         sceneGraph: ISceneGraph,
         animationManager: IAnimationManager,
+        lightManager: ILightManager,
     ): void {
         sceneGraph.setObjSpritePosition(player.display, player.x, player.y, border)
+        lightManager.setLightPointPosition(player.lightPoint, player.x, player.y, border)
 
         if (player.velocity.isZero()) {
             this.setAnimationState(player, animationManager, 'idle')

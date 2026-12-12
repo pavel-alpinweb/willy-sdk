@@ -24,7 +24,7 @@
   "img": {
     "pointLightTexture": {
       "key": "pointLightTexture",
-      "filePath": "animations/worker/Worker_tex.png"
+      "filePath": "img/point_light_texture.png"
     },
     "metalSpark": {
       "key": "metalSpark",
