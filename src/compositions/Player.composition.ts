@@ -8,9 +8,13 @@ import { InputEvents } from '@/engine/events'
 import type { ISceneGraph } from '@/engine/SceneGraph'
 import type { IBorder } from '@/engine/Border'
 import type { ICamera } from '@/engine/Camera'
+import type { IGridStore } from '@/engine/GridStore'
 import gameplay from '@/configs/gameplay.json'
 import { type IVector, Vector } from "@/engine/Vector.ts";
 import type {ILightManager} from "@/engine/LightManager.ts";
+import type {IColliderBody, ICollisionManager} from "@/engine/CollisionManager.ts";
+import { ObjectTypes } from '@/compositions/objectTypes'
+import { TileLayers } from '@/compositions/tileLayers'
 
 export type PlayerAnimationState = 'idle' | 'run' | 'die'
 export const PLAYER_HIT_EFFECT_ID = 'playerHitSparks'
@@ -26,7 +30,11 @@ export interface PlayerCreateOptions {
     x?: number
     y?: number
     scale?: number
-    speed?: number
+    speed: number
+    bodyWidth: number
+    bodyHeight: number
+    anchorX: number
+    anchorY: number
 }
 
 export interface PlayerInstance {
@@ -34,6 +42,7 @@ export interface PlayerInstance {
     y: number
     speed: number
     velocity: IVector
+    body: IColliderBody,
     display: PixiArmatureDisplay
     lightPoint: Sprite
     currentState: PlayerAnimationState | null
@@ -80,13 +89,14 @@ export const playerComposition = {
         animationManager: IAnimationManager,
         eventManager: IEventManager,
         lightManager: ILightManager,
-        options: PlayerCreateOptions = {},
+        collisionManager: ICollisionManager,
+        options: PlayerCreateOptions,
     ): PlayerInstance {
         eventManager.registerInbox(PLAYER_INBOX, InputEvents.KeyW, InputEvents.KeyA, InputEvents.KeyS, InputEvents.KeyD, InputEvents.PointerHold);
 
         const display = animationManager.createArmature(ARMATURE_NAME, DRAGONBONES_DATA_NAME)
 
-        const { x = 0, y = 0, speed = 0, scale = 1 } = options
+        const { x = 0, y = 0, speed, scale = 1, bodyWidth, bodyHeight, anchorX, anchorY } = options
 
         display.x = x
         display.y = y
@@ -100,28 +110,37 @@ export const playerComposition = {
         const lightPoint = lightManager.createLightPointSprite(150, '#E41F24');
         lightManager.registerLightPointSprite(lightPoint);
 
-        return {
+        const player: PlayerInstance = {
             x,
             y,
             speed,
             lightPoint,
             velocity: new Vector(),
+            body: null as unknown as IColliderBody,
             display,
             currentState: null,
             armatureName: ARMATURE_NAME,
             activeCancels: new Set<() => void>(),
-        }
+        };
+        player.body = collisionManager.createRectCollider(x, y, bodyWidth, bodyHeight, anchorX, anchorY, player);
+        collisionManager.registerBody(player.body, ObjectTypes.player);
+
+        return player;
     },
 
     movePlayer(
         player: PlayerInstance,
         eventManager: IEventManager,
         camera: ICamera,
+        gridStore: IGridStore,
+        collisionManager: ICollisionManager,
         deltaMS: number,
     ): void {
         calculatePlayerVelocityByKeyboard(player, eventManager)
         calculateNormalizedPlayerVelocityByMouse(player, eventManager, camera)
-        applyPlayerMovement(player, deltaMS)
+        player.velocity.scaleBy(player.speed * (deltaMS / 1000))
+        adjustPlayerVelocityByTiles(player, gridStore, collisionManager)
+        applyPlayerMovement(player, collisionManager)
     },
 
     updatePlayerPosition(
@@ -130,9 +149,11 @@ export const playerComposition = {
         y: number,
         sceneGraph: ISceneGraph,
         border: IBorder,
+        collisionManager: ICollisionManager,
     ): void {
         player.x = x
         player.y = y
+        collisionManager.setPosition(player.body, x, y)
         sceneGraph.setObjSpritePosition(player.display, x, y, border)
     },
 
@@ -265,12 +286,17 @@ export const playerComposition = {
         }
     },
 
-    destroyPlayer(player: PlayerInstance, animationManager: IAnimationManager): void {
+    destroyPlayer(
+        player: PlayerInstance,
+        animationManager: IAnimationManager,
+        collisionManager: ICollisionManager,
+    ): void {
         for (const cancel of player.activeCancels) {
             cancel()
         }
         player.activeCancels.clear()
 
+        collisionManager.unregisterBody(player.body)
         animationManager.destroyArmature(player.display)
         player.currentState = null
     },
@@ -292,14 +318,6 @@ function calculatePlayerVelocityByKeyboard(
     }
 }
 
-function applyPlayerMovement(player: PlayerInstance, deltaMS: number): void {
-    if (player.velocity.isZero()) return
-
-    player.velocity.scaleBy(player.speed * (deltaMS / 1000))
-    player.x += player.velocity.x
-    player.y += player.velocity.y
-}
-
 function calculateNormalizedPlayerVelocityByMouse(
     player: PlayerInstance,
     eventManager: IEventManager,
@@ -318,4 +336,31 @@ function calculateNormalizedPlayerVelocityByMouse(
     const stopDistance = 5
     const distance = Math.hypot(distanceX, distanceY)
     if (distance > stopDistance) player.velocity.set(distanceX / distance, distanceY / distance)
+}
+
+function adjustPlayerVelocityByTiles(
+    player: PlayerInstance,
+    gridStore: IGridStore,
+    collisionManager: ICollisionManager,
+): void {
+    if (player.velocity.isZero()) return
+
+    const halfWidth = collisionManager.getWidth(player.body) / 2
+    const nextX = player.x + player.velocity.x
+    const nextY = player.y + player.velocity.y
+
+    const leftFootWall = gridStore.getTileByPixel(nextX - halfWidth, nextY, TileLayers.wall)
+    const rightFootWall = gridStore.getTileByPixel(nextX + halfWidth, nextY, TileLayers.wall)
+    if (leftFootWall || rightFootWall) player.velocity.set(0, 0)
+}
+
+function applyPlayerMovement(
+    player: PlayerInstance,
+    collisionManager: ICollisionManager,
+): void {
+    if (player.velocity.isZero()) return
+
+    player.x += player.velocity.x
+    player.y += player.velocity.y
+    collisionManager.setPosition(player.body, player.x, player.y)
 }

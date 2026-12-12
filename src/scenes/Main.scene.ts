@@ -65,7 +65,8 @@ export class MainScene implements IScene {
             this.game.animationManager,
             this.game.eventManager,
             this.game.lightManager!,
-            { scale: 0.8, speed: 260 },
+            this.game.collisionManager,
+            { scale: 0.8, speed: 260, bodyWidth: 100, bodyHeight: 50, anchorX: 0.5, anchorY: 1 },
         )
         this.player = player
         sceneGraph?.addObjSprite(player.display)
@@ -94,7 +95,14 @@ export class MainScene implements IScene {
             const spawnX = playerSpawnPoint.left * metrics.scaleX
             const spawnY = playerSpawnPoint.top * metrics.scaleY
 
-            playerComposition.updatePlayerPosition(player, spawnX, spawnY, sceneGraph, this.gridStore.getBorder())
+            playerComposition.updatePlayerPosition(
+                player,
+                spawnX,
+                spawnY,
+                sceneGraph,
+                this.gridStore.getBorder(),
+                this.game.collisionManager,
+            )
 
             if (this.game.camera) {
                 this.game.camera
@@ -116,7 +124,14 @@ export class MainScene implements IScene {
         this.game.updateCamera(this.gridStore.getBorder(), this.player.x, this.player.y)
         this.game.calendar?.addMs(ticker.deltaMS)
         this.syncDaylight()
-        playerComposition.movePlayer(this.player, this.game.eventManager, camera, ticker.deltaMS)
+        playerComposition.movePlayer(
+            this.player,
+            this.game.eventManager,
+            camera,
+            this.gridStore,
+            this.game.collisionManager,
+            ticker.deltaMS,
+        )
         playerComposition.updatePlayerView(this.player, this.gridStore.getBorder(), sceneGraph, this.game.animationManager, this.game.lightManager)
         playerComposition.handleInput(this.player, this.game.eventManager, MAIN_SCENE_INBOX, this.game.animationManager, this.store, targetContainer, this.playerEffects)
         this.game.animationManager.updateAnimation(ticker.deltaMS)
@@ -145,7 +160,7 @@ export class MainScene implements IScene {
         this.sizeUnitsConverter = null
 
         if (this.player) {
-            playerComposition.destroyPlayer(this.player, this.game.animationManager)
+            playerComposition.destroyPlayer(this.player, this.game.animationManager, this.game.collisionManager)
             this.player = null
         }
     }

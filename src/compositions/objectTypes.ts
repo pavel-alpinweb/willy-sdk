@@ -1,4 +1,5 @@
 export const ObjectTypes = Object.freeze({
+    player: 'player',
     tombFloorTile: 'tombFloorTile',
     tombWallTile: 'tombWallTile',
 })

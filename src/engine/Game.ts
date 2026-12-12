@@ -296,8 +296,8 @@ export class Game implements IGame {
         debugPhysicsGraphics.clear().setStrokeStyle({ width: 2, color: 0x00ff00 });
 
         this.collisionManager.forEachRegisteredBody((body) => {
-            const width = body.bounds.max.x - body.bounds.min.x;
-            const height = body.bounds.max.y - body.bounds.min.y;
+            const width = this.collisionManager.getWidth(body);
+            const height = this.collisionManager.getHeight(body);
 
             if (body.circleRadius && body.circleRadius > 0) {
                 const centerX = body.bounds.min.x + width / 2;
