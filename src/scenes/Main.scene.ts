@@ -64,6 +64,7 @@ export class MainScene implements IScene {
         const player = playerComposition.createPlayer(
             this.game.animationManager,
             this.game.eventManager,
+            this.game.lightManager!,
             { scale: 0.8, speed: 260 },
         )
         this.player = player
@@ -103,20 +104,20 @@ export class MainScene implements IScene {
             }
         }
 
-        this.game.lightManager.enableAmbientLighting();
+        this.game.lightManager?.enableAmbientLighting();
     }
 
     public update(ticker: Ticker): void {
         const sceneGraph = this.game.view.sceneGraph
         const targetContainer = sceneGraph?.objectsSpriteContainer
         const camera = this.game.camera
-        if (!this.gridStore || !this.player || !sceneGraph || !targetContainer || !camera) return
+        if (!this.gridStore || !this.player || !sceneGraph || !targetContainer || !camera || !this.game.calendar || !this.game.app || !this.game.lightManager) return
 
         this.game.updateCamera(this.gridStore.getBorder(), this.player.x, this.player.y)
         this.game.calendar?.addMs(ticker.deltaMS)
         this.syncDaylight()
         playerComposition.movePlayer(this.player, this.game.eventManager, camera, ticker.deltaMS)
-        playerComposition.updatePlayerView(this.player, this.gridStore.getBorder(), sceneGraph, this.game.animationManager,)
+        playerComposition.updatePlayerView(this.player, this.gridStore.getBorder(), sceneGraph, this.game.animationManager, this.game.lightManager)
         playerComposition.handleInput(this.player, this.game.eventManager, MAIN_SCENE_INBOX, this.game.animationManager, this.store, targetContainer, this.playerEffects)
         this.game.animationManager.updateAnimation(ticker.deltaMS)
         this.game.particlesManager.updateParticles(ticker.deltaMS)
