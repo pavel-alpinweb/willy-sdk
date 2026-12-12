@@ -41,6 +41,8 @@ export interface ICollisionManager<TGroup extends string = string> {
 
     setPosition(body: IColliderBody<unknown, TGroup>, x: number, y: number): void;
     setPositionAndAngle(body: IColliderBody<unknown, TGroup>, x: number, y: number, angle: number): void;
+    getWidth(body: IColliderBody<unknown, TGroup>): number;
+    getHeight(body: IColliderBody<unknown, TGroup>): number;
 
     registerBody(body: IColliderBody<unknown, TGroup>, groupName: TGroup): void;
     unregisterBody(body: IColliderBody<unknown, TGroup>): void;
@@ -142,6 +144,14 @@ export class CollisionManager<TGroup extends string = string> implements ICollis
         body.positionAndOffset.offset.rotateTo(angle).negate();
 
         this.setPosition(body, x, y);
+    }
+
+    public getWidth(body: IColliderBody<unknown, TGroup>): number {
+        return body.bounds.max.x - body.bounds.min.x;
+    }
+
+    public getHeight(body: IColliderBody<unknown, TGroup>): number {
+        return body.bounds.max.y - body.bounds.min.y;
     }
 
     public registerBody(body: IColliderBody<unknown, TGroup>, groupName: TGroup): void {
