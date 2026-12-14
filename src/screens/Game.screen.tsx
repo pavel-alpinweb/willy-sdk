@@ -7,7 +7,7 @@ import { playerStore } from '@/store/player.store'
 import { createDaylightStore, type DaylightStore } from '@/store/daylight.store'
 import { inventoryStore, resetInventory } from '@/store/inventory.store'
 import { THROW_STACK_EVENT } from '@/compositions/DropItems.composition';
-import { playerComposition } from '@/compositions/Player.composition'
+import { playerComposition, USE_ITEM_EVENT } from '@/compositions/Player.composition';
 import { MainScene } from '@/scenes/Main.scene'
 import { useGame } from '@/hooks/useGame'
 import type { Game, IGameConfig } from '@/engine/Game.ts'
@@ -50,8 +50,8 @@ export function GameScreen() {
 
     const navigate = useNavigate()
     const { t } = useTranslation()
-    const lives = useStore(playerStore, (state) => state.lives)
-    const maxLives = useStore(playerStore, (state) => state.maxLives)
+    const currentCalories = useStore(playerStore, (state) => state.currentCalories);
+    const maxCalories = useStore(playerStore, (state) => state.maxCalories);
     const isGameOver = useStore(playerStore, (state) => state.isGameOver)
     const inventoryItems = useStore(inventoryStore, (state) => state.items)
 
@@ -91,8 +91,8 @@ export function GameScreen() {
     }
 
     const handleUseItem: InventoryProps['onUseItem'] = (payload) => {
-        console.log('[Inventory] onUseItem', payload)
-    }
+        gameRef.current?.eventManager.pushEvent(USE_ITEM_EVENT, payload);
+    };
 
     const handleThrowStack: InventoryProps['onThrowStack'] = (payload) => {
         gameRef.current?.eventManager.pushEvent(THROW_STACK_EVENT, payload);
@@ -122,8 +122,8 @@ export function GameScreen() {
                 {/* 2. Слой интерфейса и виджетов (UiAnchor) */}
                 <UiAnchor anchor="top-left" offsetX={16} offsetY={16} interactive={false}>
                     <HealthBarComponent
-                        currentHealth={lives}
-                        maxHealth={maxLives}
+                        currentHealth={currentCalories}
+                        maxHealth={maxCalories}
                         showValue={true}
                     />
                 </UiAnchor>

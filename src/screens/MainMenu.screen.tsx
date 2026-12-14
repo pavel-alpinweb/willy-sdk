@@ -15,6 +15,7 @@ import './MainMenu.screen.scss'
 const mainMenuConfig: IGameConfig = {
     ...gameplay.mainMenu,
     inventory: gameplay.inventory,
+    player: gameplay.player,
 }
 
 export function MainMenuScreen() {

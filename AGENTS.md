@@ -14,3 +14,4 @@
 - Every statement must end with a semicolon.
 - Method calls must be written on a single line.
 - Single-statement bodies of conditional statements and loops must omit curly braces and be written on a single line.
+- All function signatures must be written on a single line.

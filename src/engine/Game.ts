@@ -58,6 +58,24 @@ export interface IInventoryConfig {
     items: Record<string, IInventoryItemConfig>;
 }
 
+export interface IPlayerCaloriesConfig {
+    maxCalories: number;
+    startCalories: number;
+    calorieBurnRateInSec: number;
+}
+
+export interface IPlayerConfig {
+    armature: string;
+    scale: number;
+    speed: number;
+    bodyWidth: number;
+    bodyHeight: number;
+    anchorX: number;
+    anchorY: number;
+    animations: Record<string, { name: string; speed?: number; playTimes?: number }>;
+    calories: IPlayerCaloriesConfig;
+}
+
 export interface IGameConfig {
     enable3D?: boolean;
     background?: string;
@@ -72,6 +90,7 @@ export interface IGameConfig {
     particles?: { effects: ParticleEffectsConfig };
     particles3d?: { effects: Particle3DEffectsConfig };
     inventory: IInventoryConfig;
+    player: IPlayerConfig;
     mainScene?: {
         sizeUnitsConverter: ISizeUnitsConverterConfig;
     };

@@ -39,6 +39,7 @@ export default tseslint.config(
         curly: ['error', 'multi'],
         'nonblock-statement-body-position': ['error', 'beside'],
         'function-call-argument-newline': ['error', 'never'],
+        'function-paren-newline': ['error', 'never'],
       },
     },
     storybook.configs['flat/recommended']

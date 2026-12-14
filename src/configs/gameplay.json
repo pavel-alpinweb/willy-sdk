@@ -196,7 +196,7 @@
       "food": {
         "name": "food",
         "maxStackSize": 2,
-        "calories": 45,
+        "calories": 5,
         "displayWidth": 28,
         "displayHeight": 75,
         "icon": "assets/img/icons/food.svg",
@@ -209,6 +209,12 @@
   },
   "player": {
     "armature": "worker",
+    "scale": 0.8,
+    "speed": 260,
+    "bodyWidth": 100,
+    "bodyHeight": 50,
+    "anchorX": 0.5,
+    "anchorY": 1,
     "animations": {
       "idle": {
         "name": "idle",
@@ -225,6 +231,11 @@
         "speed": 1.5,
         "playTimes": 1
       }
+    },
+    "calories": {
+      "maxCalories": 15,
+      "startCalories": 15,
+      "calorieBurnRateInSec": 1
     }
   },
   "mainScene": {
