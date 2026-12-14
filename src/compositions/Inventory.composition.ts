@@ -2,6 +2,13 @@ import type { IInventoryItem, IPlayerInventory } from "@/compositions/Player.com
 import type { IGameConfig } from "@/engine/Game.ts";
 
 export const inventoryComposition = {
+    availableCapacity(inventory: IPlayerInventory, itemName: string, config: IGameConfig): number {
+        const emptySlots = config.inventory.maxSize - inventory.items.length;
+        let capacity = emptySlots * config.inventory.items[itemName].maxStackSize;
+        for (const item of inventory.items) if (item.name === itemName) capacity += item.maxStackSize - item.amount;
+        return capacity;
+    },
+
     increaseItem(inventory: IPlayerInventory, itemName: string, config: IGameConfig): boolean {
         const inventoryItem: IInventoryItem | undefined = inventory.items.find(
             (item) => item.name === itemName && item.amount < item.maxStackSize,

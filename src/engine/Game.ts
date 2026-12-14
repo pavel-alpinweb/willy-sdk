@@ -21,6 +21,8 @@ import { AudioManager, type IAudioConfig, type IAudioManager } from '@/engine/Au
 import { SceneManager, type ISceneManager } from '@/engine/SceneManager.ts';
 import { SceneGraph, type ISceneGraph } from '@/engine/SceneGraph.ts';
 import { AnimationManager, type IAnimationManager } from '@/engine/AnimationManager.ts';
+import { TweenManager, type ITweenManager } from '@/engine/TweenManager.ts';
+import type { ItemEffectsConfig } from '@/compositions/ItemEffects.composition.ts';
 import { ParticlesManager, type IParticlesManager, type ParticleEffectsConfig } from '@/engine/ParticlesManager.ts';
 import { Camera, type ICamera, type ICameraConfig } from '@/engine/Camera.ts';
 import { EventManager, InputEvents, type IEventManager, type PointerInputEvent } from '@/engine/events.ts';
@@ -90,6 +92,7 @@ export interface IGameConfig {
     particles?: { effects: ParticleEffectsConfig };
     particles3d?: { effects: Particle3DEffectsConfig };
     inventory: IInventoryConfig;
+    itemEffects?: ItemEffectsConfig;
     player: IPlayerConfig;
     mainScene?: {
         sizeUnitsConverter: ISizeUnitsConverterConfig;
@@ -131,6 +134,7 @@ export interface IGame {
     readonly sceneManager: ISceneManager | null;
     readonly scene3DManager: IScene3DManager | null;
     readonly animationManager: IAnimationManager;
+    readonly tweenManager: ITweenManager;
     readonly particlesManager: IParticlesManager;
     readonly particles3DManager: IParticles3DManager | null;
     readonly camera: ICamera | null;
@@ -160,6 +164,7 @@ export class Game implements IGame {
     public sceneManager: ISceneManager | null = null;
     public scene3DManager: IScene3DManager | null = null;
     public readonly animationManager: IAnimationManager;
+    public readonly tweenManager: ITweenManager;
     public readonly particlesManager: IParticlesManager;
     public particles3DManager: IParticles3DManager | null = null;
     public camera: ICamera | null = null;
@@ -184,6 +189,7 @@ export class Game implements IGame {
         this.collisionManager = new CollisionManager();
         this.audioManager = new AudioManager();
         this.animationManager = new AnimationManager();
+        this.tweenManager = new TweenManager();
         this.particlesManager = new ParticlesManager();
         this.eventManager = new EventManager<string>();
 
@@ -247,7 +253,7 @@ export class Game implements IGame {
             return;
         }
 
-        this.sceneManager = new SceneManager(app.ticker);
+        this.sceneManager = new SceneManager(app.ticker, this.tweenManager);
 
         this.particlesManager.init(config.particles?.effects);
 
@@ -308,6 +314,7 @@ export class Game implements IGame {
 
         this.#heldPointerPosition = null;
         this.sceneManager?.stopCurrentScene();
+        this.tweenManager.clear();
         this.audioManager.stopAll();
         this.animationManager.destroy();
         this.particlesManager.destroy();
@@ -355,6 +362,7 @@ export class Game implements IGame {
         this.scene3DManager?.destroy();
         this.scene3DManager = null;
 
+        this.tweenManager.destroy();
         this.animationManager.destroy();
         this.particlesManager.destroy();
         this.audioManager.stopAll();
@@ -416,6 +424,13 @@ export class Game implements IGame {
     }
 
     public releaseObj(obj: IReleasableGameObject): void {
+        this.tweenManager.kill(obj);
+        if (obj.display) {
+            this.tweenManager.kill(obj.display);
+            this.tweenManager.kill(obj.display.scale);
+            this.tweenManager.kill(obj.display.position);
+        }
+        if (obj.lightPoint) this.tweenManager.kill(obj.lightPoint);
         if (obj.display instanceof PixiArmatureDisplay) {
             this.animationManager.destroyArmature(obj.display);
         } else if (obj.display) {

@@ -49,6 +49,7 @@ export class MainScene implements IScene {
     private readonly store: PlayerStore;
     private readonly daylightStore: DaylightStore;
     private readonly inventoryStore: InventoryStore;
+    private readonly pendingFood = new Set<DropItemInstance>();
     private player: IPlayerInstance | null = null;
     private playerEffects?: IPlayerParticleEffects;
     private sizeUnitsConverter: ISizeUnitsConverter | null = null;
@@ -91,7 +92,7 @@ export class MainScene implements IScene {
             const spawnY = playerSpawnPoint.top * metrics.scaleY;
 
             playerComposition.updatePlayerPosition(player, spawnX, spawnY, sceneGraph, this.gridStore.getBorder(), this.game.collisionManager);
-            dropItemsComposition.createAllFoods(this.game.poolManager, this.game.collisionManager, foodLayer, metrics.scaleX, metrics.scaleY, sceneGraph, this.gridStore.getBorder(), this.game.config);
+            dropItemsComposition.createAllFoods(this.game.poolManager, this.game.collisionManager, foodLayer, metrics.scaleX, metrics.scaleY, sceneGraph, this.gridStore.getBorder(), this.game.config, this.game.tweenManager);
 
             if (this.game.camera) {
                 this.game.camera.setBounds(0, 0, metrics.mapWidthInPixel, metrics.mapHeightInPixel).centerOn(spawnX, spawnY);
@@ -100,10 +101,7 @@ export class MainScene implements IScene {
         }
 
         const onPlayerFoodCollision = (player: IPlayerInstance, food: DropItemInstance): void => {
-            if (this.game.config) {
-                dropItemsComposition.takeFood(food, player, this.game, this.game.config);
-                syncInventory(this.inventoryStore, player.inventory);
-            }
+            if (this.game.config) dropItemsComposition.takeFood(food, player, this.game, this.game.config, this.pendingFood);
         };
         this.game.collisionManager.registerHandler<IPlayerInstance, DropItemInstance>(ObjectTypes.player, ObjectTypes.food, onPlayerFoodCollision);
 
@@ -122,7 +120,7 @@ export class MainScene implements IScene {
         this.game.collisionManager.handleCollisions();
         playerComposition.eat(this.player, this.game.eventManager, this.game.config);
         playerComposition.burnCalories(this.player, this.game.config, ticker.deltaMS, this.game.animationManager, this.store, targetContainer, this.playerEffects);
-        dropItemsComposition.throwStackIfEvent(this.player.inventory, this.player, this.game.eventManager, MAIN_SCENE_INBOX, this.game.poolManager, this.game.collisionManager, sceneGraph, this.gridStore.getBorder(), this.game.config);
+        dropItemsComposition.throwStackIfEvent(this.player.inventory, this.player, this.game.eventManager, MAIN_SCENE_INBOX, this.game.poolManager, this.game.collisionManager, sceneGraph, this.gridStore.getBorder(), this.game.config, this.game.tweenManager);
 
         syncPlayer(this.store, this.player, this.game.config);
         syncInventory(this.inventoryStore, this.player.inventory);
@@ -139,6 +137,8 @@ export class MainScene implements IScene {
         resetInventory(this.inventoryStore);
         this.game.eventManager.unregisterInbox(MAIN_SCENE_INBOX);
         this.game.collisionManager.unregisterAllHandlers();
+        for (const food of this.pendingFood) this.game.releaseObj(food);
+        this.pendingFood.clear();
         this.playerEffects?.scope.destroy();
         this.playerEffects = undefined;
 

@@ -1,4 +1,5 @@
 import { UPDATE_PRIORITY, type Ticker } from 'pixi.js';
+import type { ITweenManager } from './TweenManager.ts';
 
 export interface IScene {
     start(): void;
@@ -25,7 +26,10 @@ export class SceneManager implements ISceneManager {
     private ticker: Ticker | null = null;
     private tickerCallback: ((ticker: Ticker) => void) | null = null;
 
-    constructor(ticker: Ticker) {
+    private readonly tweens: ITweenManager;
+
+    constructor(ticker: Ticker, tweens: ITweenManager) {
+        this.tweens = tweens;
         this.ticker = ticker;
         this.tickerCallback = (t: Ticker) => {
             this.#tick(t);
@@ -60,6 +64,7 @@ export class SceneManager implements ISceneManager {
             this.currentScene = null;
             this.nextScene = null;
             sceneToStop.stop();
+            this.tweens.clear();
         }
     }
 
@@ -108,9 +113,8 @@ export class SceneManager implements ISceneManager {
 
 
     #tick(ticker: Ticker): void {
-        if (this.currentScene) {
-            this.currentScene.update(ticker);
-        }
+        if (this.currentScene) this.tweens.update(ticker.deltaMS);
+        this.currentScene?.update(ticker);
         this.#switchScene();
     }
 
