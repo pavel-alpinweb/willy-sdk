@@ -14,7 +14,7 @@ import { UiViewport } from '@/ui-components/UiViewport'
 import { UiAnchor } from '@/ui-components/UiAnchor'
 import { HealthBarComponent } from '@/ui-components/HealthBar'
 import { TimeProgressComponent } from '@/ui-components/TimeProgress'
-import { InventoryComponent } from '@/ui-components/Inventory'
+import { InventoryComponent, type InventoryProps } from '@/ui-components/Inventory'
 import { PauseModalComponent } from '@/ui-components/PauseMenuModal'
 import { GameResultsModalComponent } from '@/ui-components/GameResultsModal'
 import { PreloaderComponent } from '@/ui-components/Preloader'
@@ -86,6 +86,14 @@ export function GameScreen() {
         setIsPaused(false)
     }
 
+    const handleUseItem: InventoryProps['onUseItem'] = (payload) => {
+        console.log('[Inventory] onUseItem', payload)
+    }
+
+    const handleThrowStack: InventoryProps['onThrowStack'] = (payload) => {
+        console.log('[Inventory] onThrowStack', payload)
+    }
+
     const handleEscape = (event: KeyboardEvent) => {
         if (isGameOver || !isReady) return
 
@@ -121,7 +129,11 @@ export function GameScreen() {
                 </UiAnchor>
 
                 <UiAnchor anchor="bottom-center" offsetY={16}>
-                    <InventoryComponent items={[{ name: 'food', amount: 4, maxStackSize: 5 }]} />
+                    <InventoryComponent
+                        items={[{ name: 'food', amount: 4, maxStackSize: 5 }]}
+                        onUseItem={handleUseItem}
+                        onThrowStack={handleThrowStack}
+                    />
                 </UiAnchor>
 
                 {/* 3. Модальные окна */}
