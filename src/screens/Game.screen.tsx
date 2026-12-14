@@ -14,7 +14,7 @@ import { UiViewport } from '@/ui-components/UiViewport'
 import { UiAnchor } from '@/ui-components/UiAnchor'
 import { HealthBarComponent } from '@/ui-components/HealthBar'
 import { TimeProgressComponent } from '@/ui-components/TimeProgress'
-import { InventoryComponent } from '@/ui-components/Inventory'
+import { InventoryComponent, type InventoryProps } from '@/ui-components/Inventory'
 import { PauseModalComponent } from '@/ui-components/PauseMenuModal'
 import { GameResultsModalComponent } from '@/ui-components/GameResultsModal'
 import { PreloaderComponent } from '@/ui-components/Preloader'
@@ -79,14 +79,19 @@ export function GameScreen() {
 
     const handleRestart = () => {
         const game = gameRef.current
-        if (game?.sceneManager) {
-            game.sceneManager.stopCurrentScene()
-            playerComposition.reset(playerStore)
-            startMainScene(game, daylightStore)
-            setIsPaused(false)
-        } else {
-            playerComposition.reset(playerStore)
-        }
+        if (!game?.sceneManager?.isCurrentSceneExists()) return
+
+        game.sceneManager.restartScene()
+        if (isPaused) game.resume()
+        setIsPaused(false)
+    }
+
+    const handleUseItem: InventoryProps['onUseItem'] = (payload) => {
+        console.log('[Inventory] onUseItem', payload)
+    }
+
+    const handleThrowStack: InventoryProps['onThrowStack'] = (payload) => {
+        console.log('[Inventory] onThrowStack', payload)
     }
 
     const handleEscape = (event: KeyboardEvent) => {
@@ -124,14 +129,18 @@ export function GameScreen() {
                 </UiAnchor>
 
                 <UiAnchor anchor="bottom-center" offsetY={16}>
-                    <InventoryComponent items={[{ name: 'food', amount: 4, maxStackSize: 5 }]} />
+                    <InventoryComponent
+                        items={[{ name: 'food', amount: 4, maxStackSize: 5 }]}
+                        onUseItem={handleUseItem}
+                        onThrowStack={handleThrowStack}
+                    />
                 </UiAnchor>
 
                 {/* 3. Модальные окна */}
                 <PauseModalComponent
                     isShow={isPaused}
                     onResume={handleResume}
-                    onAgain={handleResume}
+                    onAgain={handleRestart}
                     onToMenu={handleBackToMenu}
                 />
 

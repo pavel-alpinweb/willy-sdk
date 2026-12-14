@@ -8,6 +8,7 @@ export interface IScene {
 
 export interface ISceneManager {
     startScene(newScene: IScene): void;
+    restartScene(): void;
     stopCurrentScene(): void;
     pauseCurrentScene(): void;
     resumeCurrentScene(): void;
@@ -46,9 +47,16 @@ export class SceneManager implements ISceneManager {
         this.ticker.start();
     }
 
+    public restartScene(): void {
+        const scene = this.#requireCurrentScene();
+        this.stopCurrentScene();
+        this.startScene(scene);
+    }
+
     public stopCurrentScene(): void {
         if (this.currentScene) {
             const sceneToStop = this.currentScene;
+            this.ticker?.stop();
             this.currentScene = null;
             this.nextScene = null;
             sceneToStop.stop();
@@ -56,17 +64,17 @@ export class SceneManager implements ISceneManager {
     }
 
     public pauseCurrentScene(): void {
-        this.#assertCurrentSceneExists();
+        this.#requireCurrentScene();
         this.ticker?.stop();
     }
 
     public resumeCurrentScene(): void {
-        this.#assertCurrentSceneExists();
+        this.#requireCurrentScene();
         this.ticker?.start();
     }
 
     public requestSceneSwitch(newScene: IScene): void {
-        this.#assertCurrentSceneExists();
+        this.#requireCurrentScene();
         this.nextScene = newScene;
         if (!this.ticker?.started) {
             this.#switchScene();
@@ -98,6 +106,7 @@ export class SceneManager implements ISceneManager {
         this.nextScene = null;
     }
 
+
     #tick(ticker: Ticker): void {
         if (this.currentScene) {
             this.currentScene.update(ticker);
@@ -113,9 +122,10 @@ export class SceneManager implements ISceneManager {
         }
     }
 
-    #assertCurrentSceneExists(): void {
+    #requireCurrentScene(): IScene {
         if (!this.currentScene) {
             throw new Error(`Current scene doesn't exist.`);
         }
+        return this.currentScene;
     }
 }
