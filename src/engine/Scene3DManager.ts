@@ -8,6 +8,7 @@ export interface IScene3DManager {
         options?: Omit<View3DFromOptions, 'autoUpdate'>,
     ): View3D<Model3D>;
     removeView(view: View3D<Model3D>): void;
+    clear(): void;
     destroy(): void;
 }
 
@@ -57,10 +58,12 @@ export class Scene3DManager implements IScene3DManager {
         }
     }
 
+    public clear(): void {
+        for (const view of this.#views) this.removeView(view);
+    }
+
     public destroy(): void {
         this.#destroyed = true;
-        for (const view of this.#views) {
-            this.removeView(view);
-        }
+        this.clear();
     }
 }
