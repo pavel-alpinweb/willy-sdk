@@ -56,6 +56,7 @@ export class SceneManager implements ISceneManager {
     public stopCurrentScene(): void {
         if (this.currentScene) {
             const sceneToStop = this.currentScene;
+            this.ticker?.stop();
             this.currentScene = null;
             this.nextScene = null;
             sceneToStop.stop();
@@ -104,6 +105,7 @@ export class SceneManager implements ISceneManager {
         this.currentScene = null;
         this.nextScene = null;
     }
+
 
     #tick(ticker: Ticker): void {
         if (this.currentScene) {
