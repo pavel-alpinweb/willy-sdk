@@ -136,6 +136,8 @@ export const playerComposition = {
         collisionManager: ICollisionManager,
         deltaMS: number,
     ): void {
+        if (player.currentState === 'die') return
+
         calculatePlayerVelocityByKeyboard(player, eventManager)
         calculateNormalizedPlayerVelocityByMouse(player, eventManager, camera)
         player.velocity.scaleBy(player.speed * (deltaMS / 1000))
@@ -175,6 +177,9 @@ export const playerComposition = {
     ): void {
         sceneGraph.setObjSpritePosition(player.display, player.x, player.y, border)
         lightManager.setLightPointPosition(player.lightPoint, player.x, player.y, border)
+
+        // Game Over is triggered when the death animation finishes.
+        if (player.currentState === 'die') return
 
         if (player.velocity.isZero()) {
             this.setAnimationState(player, animationManager, 'idle')
