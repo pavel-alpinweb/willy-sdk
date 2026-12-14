@@ -1,4 +1,87 @@
 {
+  "mainMenu": {
+    "background": "#343D68",
+    "img": {
+      "cloudParticle": {
+        "key": "cloudParticle",
+        "filePath": "vfx/cloud-particle-cartoon.png"
+      }
+    },
+    "particles3d": {
+      "effects": {
+        "clouds": {
+          "textureKey": "cloudParticle",
+          "capacity": 500
+        }
+      }
+    },
+    "clouds": {
+      "effectId": "clouds",
+      "color": "#BBC6EA",
+      "wind": { "x": 0.32, "z": 0.09 },
+      "halfExtent": 35,
+      "clearRadius": 10,
+      "fadeDistance": 5,
+      "particlesPerCloud": 16,
+      "layers": [
+        { "count": 12, "height": -9, "heightVariation": 3, "size": 4.2, "alpha": 0.23 },
+        { "count": 18, "height": -1, "heightVariation": 4, "size": 2.8, "alpha": 0.16 }
+      ]
+    },
+    "islandMaterials": {
+      "Крыша": "--willy-color-island-brass",
+      "Дверь": "--willy-color-island-red",
+      "Балки": "--willy-color-island-red-dark",
+      "Здание": "--willy-color-island-plaster",
+      "Дерево": "--willy-color-island-copper",
+      "Листва1": "--willy-color-island-red-light",
+      "Листва 3": "--willy-color-island-brass",
+      "Поверхность": "--willy-color-island-meadow",
+      "Трава": "--willy-color-island-meadow",
+      "Остров 1": "--willy-color-island-sandstone",
+      "Material.001": "--willy-color-island-copper",
+      "Material.002": "--willy-color-island-red-dark"
+    },
+    "islandLighting": {
+      "hemisphere": {
+        "skyColor": "--willy-color-island-sky",
+        "groundColor": "--willy-color-island-ground",
+        "intensity": 0.3
+      },
+      "sun": {
+        "color": "--willy-color-island-sun",
+        "intensity": 1.2,
+        "castShadow": true,
+        "position": { "x": 6, "y": 5, "z": 1 }
+      },
+      "house": {
+        "color": "--willy-color-island-lantern",
+        "lights": {
+          "entrance": { "position": { "x": -1.48, "y": 4.43, "z": 1.53 }, "intensity": 0.95, "range": 1.65, "radius": 0.24 },
+          "frontWindow": { "position": { "x": -1.68, "y": 5.32, "z": 1.72 }, "intensity": 0.27, "range": 0.94, "radius": 0.18 },
+          "rearWindow": { "position": { "x": -1.59, "y": 5.25, "z": -1.6 }, "intensity": 0.25, "range": 0.85, "radius": 0.18 },
+          "lantern": { "position": { "x": -1.66, "y": 6.37, "z": 1.91 }, "intensity": 0.21, "range": 0.78, "radius": 0.14 },
+          "eastDormer": { "position": { "x": -0.99, "y": 6.48, "z": 0 }, "intensity": 0.09, "range": 0.62, "radius": 0.12 },
+          "westDormer": { "position": { "x": -2.18, "y": 6.48, "z": 0 }, "intensity": 0.09, "range": 0.62, "radius": 0.12 }
+        }
+      }
+    },
+    "islandCamera": {
+      "fovDegrees": 38,
+      "periodSeconds": 36,
+      "startAngleDegrees": 25,
+      "elevationDegrees": 20,
+      "tiltDegrees": 5,
+      "radiusXMultiplier": 1,
+      "radiusZMultiplier": 2
+    },
+    "models3d": {
+      "floatingIsland": {
+        "key": "floatingIsland",
+        "filePath": "3D/floating-island.glb"
+      }
+    }
+  },
   "camera": {
     "deadZoneLeftIndent": 0.4,
     "deadZoneRightIndent": 0.4,
