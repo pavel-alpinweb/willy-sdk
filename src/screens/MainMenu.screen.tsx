@@ -7,9 +7,15 @@ import { UiViewport } from '@/ui-components/UiViewport'
 import { UiAnchor } from '@/ui-components/UiAnchor'
 import { PreloaderComponent } from '@/ui-components/Preloader'
 import { useGame } from '@/hooks/useGame'
+import type { IGameConfig } from '@/engine/Game.ts'
 import LogoSvg from '@/assets/img/logo/logo.svg?react'
 import gameplay from '@/configs/gameplay.json'
 import './MainMenu.screen.scss'
+
+const mainMenuConfig: IGameConfig = {
+    ...gameplay.mainMenu,
+    inventory: gameplay.inventory,
+}
 
 export function MainMenuScreen() {
     const navigate = useNavigate()
@@ -19,7 +25,7 @@ export function MainMenuScreen() {
     const { isReady, progress, error } = useGame({
         stageRef,
         canvasRef,
-        config: gameplay.mainMenu,
+        config: mainMenuConfig,
         onReady: async (game, signal) => {
             const { MainMenuScene } = await import('@/scenes/MainMenu.scene')
             if (signal.aborted) return

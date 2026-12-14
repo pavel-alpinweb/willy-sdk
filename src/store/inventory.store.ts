@@ -1,20 +1,15 @@
-import { createStore } from 'zustand/vanilla'
-import { immer } from 'zustand/middleware/immer'
+import { createStore } from 'zustand/vanilla';
+import { immer } from 'zustand/middleware/immer';
+import type { IPlayerInventory } from '@/compositions/Player.composition.ts';
 
-export interface IInventoryItem {
-    name: string,
-    amount: number,
-    maxStackSize: number
+export const inventoryStore = createStore<IPlayerInventory>()(immer(() => ({ items: [] })));
+
+export type InventoryStore = typeof inventoryStore;
+
+export function syncInventory(store: InventoryStore, inventory: IPlayerInventory): void {
+    store.setState({ items: inventory.items.map((item) => ({ ...item })) });
 }
 
-export interface IInventoryStore {
-    items: IInventoryItem[]
+export function resetInventory(store: InventoryStore): void {
+    store.setState(store.getInitialState(), true);
 }
-
-export const inventoryStore = createStore<IInventoryStore>()(
-    immer(() => ({
-        items: []
-    })),
-)
-
-export type InventoryStore = typeof inventoryStore

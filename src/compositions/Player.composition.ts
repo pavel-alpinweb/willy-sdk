@@ -20,13 +20,13 @@ export type PlayerAnimationState = 'idle' | 'run' | 'die'
 export const PLAYER_HIT_EFFECT_ID = 'playerHitSparks'
 export const PLAYER_EXPLOSION_EFFECT_IDS = ['explosionSmoke', 'explosionFire'] as const
 
-export interface PlayerParticleEffects {
+export interface IPlayerParticleEffects {
     scope: IParticleScope
     hit: boolean
     explosion: boolean
 }
 
-export interface PlayerCreateOptions {
+export interface IPlayerCreateOptions {
     x?: number
     y?: number
     scale?: number
@@ -37,11 +37,22 @@ export interface PlayerCreateOptions {
     anchorY: number
 }
 
-export interface PlayerInstance {
+export interface IInventoryItem {
+    name: string,
+    amount: number,
+    maxStackSize: number
+}
+
+export interface IPlayerInventory {
+    items: IInventoryItem[]
+}
+
+export interface IPlayerInstance {
     x: number
     y: number
     speed: number
     velocity: IVector
+    inventory: IPlayerInventory
     body: IColliderBody,
     display: PixiArmatureDisplay
     lightPoint: Sprite
@@ -85,8 +96,8 @@ export const playerComposition = {
         eventManager: IEventManager,
         lightManager: ILightManager,
         collisionManager: ICollisionManager,
-        options: PlayerCreateOptions,
-    ): PlayerInstance {
+        options: IPlayerCreateOptions,
+    ): IPlayerInstance {
         eventManager.registerInbox(PLAYER_INBOX, InputEvents.KeyW, InputEvents.KeyA, InputEvents.KeyS, InputEvents.KeyD, InputEvents.PointerHold);
 
         const display = animationManager.createArmature(ARMATURE_NAME, DRAGONBONES_DATA_NAME)
@@ -105,12 +116,13 @@ export const playerComposition = {
         const lightPoint = lightManager.createLightPointSprite(150, '#E41F24');
         lightManager.registerLightPointSprite(lightPoint);
 
-        const player: PlayerInstance = {
+        const player: IPlayerInstance = {
             x,
             y,
             speed,
             lightPoint,
             velocity: new Vector(),
+            inventory: { items: [] },
             body: null as unknown as IColliderBody,
             display,
             currentState: null,
@@ -124,7 +136,7 @@ export const playerComposition = {
     },
 
     movePlayer(
-        player: PlayerInstance,
+        player: IPlayerInstance,
         eventManager: IEventManager,
         camera: ICamera,
         gridStore: IGridStore,
@@ -141,7 +153,7 @@ export const playerComposition = {
     },
 
     updatePlayerPosition(
-        player: PlayerInstance,
+        player: IPlayerInstance,
         x: number,
         y: number,
         sceneGraph: ISceneGraph,
@@ -164,7 +176,7 @@ export const playerComposition = {
     },
 
     updatePlayerView(
-        player: PlayerInstance,
+        player: IPlayerInstance,
         border: IBorder,
         sceneGraph: ISceneGraph,
         animationManager: IAnimationManager,
@@ -192,7 +204,7 @@ export const playerComposition = {
     },
 
     setAnimationState(
-        player: PlayerInstance,
+        player: IPlayerInstance,
         animationManager: IAnimationManager,
         nextState: PlayerAnimationState,
     ): void {
@@ -212,7 +224,7 @@ export const playerComposition = {
     },
 
     playAnimationOnce(
-        player: PlayerInstance,
+        player: IPlayerInstance,
         animationManager: IAnimationManager,
         nextState: PlayerAnimationState,
         onComplete?: () => void,
@@ -233,7 +245,7 @@ export const playerComposition = {
     },
 
     isPointerOverPlayer(
-        player: PlayerInstance,
+        player: IPlayerInstance,
         event: PointerTapEvent,
     ): boolean {
         const localPoint = player.display.toLocal(event.global)
@@ -244,13 +256,13 @@ export const playerComposition = {
     },
 
     handleInput(
-        player: PlayerInstance,
+        player: IPlayerInstance,
         eventManager: IEventManager<string>,
         inboxName: string,
         animationManager: IAnimationManager,
         store: PlayerStore,
         coordinateSpace: Container,
-        effects?: PlayerParticleEffects,
+        effects?: IPlayerParticleEffects,
     ): void {
         const pointerEvent = eventManager.pullEvent<PointerTapEvent>(
             inboxName,
@@ -287,7 +299,7 @@ export const playerComposition = {
     },
 
     destroyPlayer(
-        player: PlayerInstance,
+        player: IPlayerInstance,
         animationManager: IAnimationManager,
         collisionManager: ICollisionManager,
         eventManager: IEventManager,
@@ -306,7 +318,7 @@ export const playerComposition = {
 }
 
 function calculatePlayerVelocityByKeyboard(
-    player: PlayerInstance,
+    player: IPlayerInstance,
     eventManager: IEventManager
 ): void {
     player.velocity.x =
@@ -322,7 +334,7 @@ function calculatePlayerVelocityByKeyboard(
 }
 
 function calculateNormalizedPlayerVelocityByMouse(
-    player: PlayerInstance,
+    player: IPlayerInstance,
     eventManager: IEventManager,
     camera: ICamera,
 ): void {
@@ -342,7 +354,7 @@ function calculateNormalizedPlayerVelocityByMouse(
 }
 
 function adjustPlayerVelocityByTiles(
-    player: PlayerInstance,
+    player: IPlayerInstance,
     gridStore: IGridStore,
     collisionManager: ICollisionManager,
 ): void {
@@ -358,7 +370,7 @@ function adjustPlayerVelocityByTiles(
 }
 
 function applyPlayerMovement(
-    player: PlayerInstance,
+    player: IPlayerInstance,
     collisionManager: ICollisionManager,
 ): void {
     if (player.velocity.isZero()) return

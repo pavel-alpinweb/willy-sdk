@@ -4,16 +4,19 @@ import {
     Graphics,
     UPDATE_PRIORITY,
     type AssetParser,
+    type ContainerChild,
     type FederatedPointerEvent,
     type FederatedWheelEvent,
     type PointData,
+    type Sprite,
     type Texture,
     type UnresolvedAsset,
 } from 'pixi.js';
+import { PixiArmatureDisplay } from 'pixi-dragonbones-runtime';
 import { PoolManager, type IPoolManager } from '@/engine/UnorderedPool.ts';
 import { TiledParser, type ITiledParser } from '@/engine/TiledParser.ts';
 import { LightManager, type ILightManager, type ILightManagerConfig } from '@/engine/LightManager.ts';
-import { CollisionManager, type ICollisionManager } from '@/engine/CollisionManager.ts';
+import { CollisionManager, type IColliderBody, type ICollisionManager } from '@/engine/CollisionManager.ts';
 import { AudioManager, type IAudioConfig, type IAudioManager } from '@/engine/Audio.ts';
 import { SceneManager, type ISceneManager } from '@/engine/SceneManager.ts';
 import { SceneGraph, type ISceneGraph } from '@/engine/SceneGraph.ts';
@@ -40,19 +43,35 @@ export interface IDragonBonesAssetConfig {
     texPng: string;
 }
 
+export interface IInventoryItemConfig {
+    name: string;
+    maxStackSize: number;
+    calories?: number;
+    displayWidth: number;
+    displayHeight: number;
+    icon: string;
+    tooltip: Record<string, string>;
+}
+
+export interface IInventoryConfig {
+    maxSize: number;
+    items: Record<string, IInventoryItemConfig>;
+}
+
 export interface IGameConfig {
     enable3D?: boolean;
     background?: string;
     audio?: Record<string, IAudioConfig>;
     camera?: ICameraConfig;
     time?: ICalendarConfig & ILightManagerConfig['time'];
-    img?: Record<string, IAssetConfig>;
+    img: Record<string, IAssetConfig>;
     shaders?: ILightManagerConfig['shaders'] & Record<string, IAssetConfig>;
     tiledMaps?: Record<string, IAssetConfig>;
     models3d?: Record<string, IAssetConfig>;
     dragonBones?: Record<string, IDragonBonesAssetConfig>;
     particles?: { effects: ParticleEffectsConfig };
     particles3d?: { effects: Particle3DEffectsConfig };
+    inventory: IInventoryConfig;
     mainScene?: {
         sizeUnitsConverter: ISizeUnitsConverterConfig;
     };
@@ -71,6 +90,15 @@ export interface GameInitOptions {
     config: IGameConfig;
     signal?: AbortSignal;
     onProgress?: (progress: number) => void;
+}
+
+export type ReleasableDisplay = (ContainerChild & { stop?: () => void }) | PixiArmatureDisplay;
+
+export interface IReleasableGameObject {
+    type?: string;
+    display?: ReleasableDisplay | null;
+    lightPoint?: Sprite | null;
+    body?: IColliderBody<unknown> | null;
 }
 
 export interface IGame {
@@ -98,6 +126,7 @@ export interface IGame {
     destroy(): void;
     updateCamera(border: IBorder, globalPixelX: number, globalPixelY: number): void;
     debugDrawAllPhysicsBodies(border: IBorder): void;
+    releaseObj(obj: IReleasableGameObject): void;
 }
 
 export class Game implements IGame {
@@ -351,6 +380,25 @@ export class Game implements IGame {
                 debugPhysicsGraphics.rect(x, y, width, height).stroke();
             }
         });
+    }
+
+    public releaseObj(obj: IReleasableGameObject): void {
+        if (obj.display instanceof PixiArmatureDisplay) {
+            this.animationManager.destroyArmature(obj.display);
+        } else if (obj.display) {
+            obj.display.removeFromParent();
+            obj.display.stop?.();
+        }
+
+        this.lightManager?.unregisterLightPointSprite(obj.lightPoint);
+
+        if (obj.body) {
+            this.collisionManager.unregisterBody(obj.body);
+        }
+
+        if (obj.type) {
+            this.poolManager.release(obj.type, obj);
+        }
     }
 
 
