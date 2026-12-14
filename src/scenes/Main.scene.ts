@@ -23,7 +23,7 @@ import { resetInventory, syncInventory, type InventoryStore } from '@/store/inve
 import { InputEvents } from '@/engine/events';
 import { ObjectTypes, type ObjectType } from '../compositions/objectTypes.ts';
 import { TileLayers, type TileLayer } from '../compositions/tileLayers.ts';
-import { dropItemsComposition, type DropItemInstance } from '@/compositions/DropItems.composition.ts';
+import { dropItemsComposition, THROW_STACK_EVENT, type DropItemInstance } from '@/compositions/DropItems.composition.ts';
 
 export const MAIN_SCENE_INBOX = 'MainScene';
 
@@ -66,7 +66,7 @@ export class MainScene implements IScene {
         playerComposition.reset(this.store);
         this.game.calendar?.reset();
         syncDaylight(this.daylightStore, this.game.calendar);
-        this.game.eventManager.registerInbox(MAIN_SCENE_INBOX, InputEvents.PointerTap);
+        this.game.eventManager.registerInbox(MAIN_SCENE_INBOX, InputEvents.PointerTap, THROW_STACK_EVENT);
         const sceneGraph = this.game.view.sceneGraph;
 
         const player = playerComposition.createPlayer(this.game.animationManager, this.game.eventManager, this.game.lightManager!, this.game.collisionManager, { scale: 0.8, speed: 260, bodyWidth: 100, bodyHeight: 50, anchorX: 0.5, anchorY: 1 });
@@ -114,15 +114,19 @@ export class MainScene implements IScene {
         const sceneGraph = this.game.view.sceneGraph;
         const targetContainer = sceneGraph?.objectsSpriteContainer;
         const camera = this.game.camera;
-        if (!this.gridStore || !this.player || !sceneGraph || !targetContainer || !camera || !this.game.calendar || !this.game.app || !this.game.lightManager) return;
+        if (!this.gridStore || !this.player || !sceneGraph || !targetContainer || !camera || !this.game.calendar || !this.game.app || !this.game.lightManager || !this.game.config) return;
 
         this.game.updateCamera(this.gridStore.getBorder(), this.player.x, this.player.y);
         this.game.calendar?.addMs(ticker.deltaMS);
-        syncDaylight(this.daylightStore, this.game.calendar);
         playerComposition.movePlayer(this.player, this.game.eventManager, camera, this.gridStore, this.game.collisionManager, ticker.deltaMS);
         this.game.collisionManager.handleCollisions();
         playerComposition.updatePlayerView(this.player, this.gridStore.getBorder(), sceneGraph, this.game.animationManager, this.game.lightManager);
         playerComposition.handleInput(this.player, this.game.eventManager, MAIN_SCENE_INBOX, this.game.animationManager, this.store, targetContainer, this.playerEffects);
+        dropItemsComposition.throwStackIfEvent(this.player.inventory, this.player, this.game.eventManager, MAIN_SCENE_INBOX, this.game.poolManager, this.game.collisionManager, sceneGraph, this.gridStore.getBorder(), this.game.config);
+
+        syncInventory(this.inventoryStore, this.player.inventory);
+        syncDaylight(this.daylightStore, this.game.calendar);
+
         this.game.animationManager.updateAnimation(ticker.deltaMS);
         this.game.particlesManager.updateParticles(ticker.deltaMS);
         this.game.lightManager.updateAmbientLighting(this.game.calendar, this.game.app.renderer);

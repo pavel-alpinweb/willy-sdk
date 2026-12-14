@@ -35,12 +35,12 @@ export const inventoryComposition = {
         return true;
     },
 
-    throwStack(inventory: IPlayerInventory, stackIndex: number): boolean {
-        if (stackIndex < 0 || stackIndex >= inventory.items.length) return false;
+    throwStack(inventory: IPlayerInventory, stackIndex: number): number {
+        if (stackIndex < 0 || stackIndex >= inventory.items.length) return 0;
 
-        inventory.items.splice(stackIndex, 1);
+        const removedItems = inventory.items.splice(stackIndex, 1);
 
-        return true;
+        return removedItems.length > 0 ? removedItems[0].amount : 0;
     },
 
     getItem(inventory: IPlayerInventory, stackIndex: number): IInventoryItem | undefined {

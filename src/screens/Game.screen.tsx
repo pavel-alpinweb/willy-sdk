@@ -6,6 +6,7 @@ import { ROUTES } from '@/router/routes'
 import { playerStore } from '@/store/player.store'
 import { createDaylightStore, type DaylightStore } from '@/store/daylight.store'
 import { inventoryStore, resetInventory } from '@/store/inventory.store'
+import { THROW_STACK_EVENT } from '@/compositions/DropItems.composition';
 import { playerComposition } from '@/compositions/Player.composition'
 import { MainScene } from '@/scenes/Main.scene'
 import { useGame } from '@/hooks/useGame'
@@ -94,8 +95,8 @@ export function GameScreen() {
     }
 
     const handleThrowStack: InventoryProps['onThrowStack'] = (payload) => {
-        console.log('[Inventory] onThrowStack', payload)
-    }
+        gameRef.current?.eventManager.pushEvent(THROW_STACK_EVENT, payload);
+    };
 
     const handleEscape = (event: KeyboardEvent) => {
         if (isGameOver || !isReady) return
