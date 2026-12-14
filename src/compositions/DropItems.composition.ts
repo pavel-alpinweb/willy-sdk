@@ -9,6 +9,8 @@ import type {IBorder} from "@/engine/Border.ts";
 import type {IPlayerInstance, IPlayerInventory} from "@/compositions/Player.composition.ts";
 import type {IEventManager} from "@/engine/events.ts";
 import {inventoryComposition} from "@/compositions/Inventory.composition.ts";
+import {itemEffectsComposition} from "@/compositions/ItemEffects.composition.ts";
+import type {ITweenManager} from "@/engine/TweenManager.ts";
 
 export const THROW_STACK_EVENT = 'ThrowStack';
 
@@ -25,22 +27,48 @@ export interface DropItemInstance {
 }
 
 export const dropItemsComposition = {
-    createAllFoods(poolManager: IPoolManager, collisionManager: ICollisionManager, foodLayer: ObjLayerData, scaleX: number, scaleY: number, sceneGraph: ISceneGraph, border: IBorder, config: IGameConfig) {
+    createAllFoods(poolManager: IPoolManager, collisionManager: ICollisionManager, foodLayer: ObjLayerData, scaleX: number, scaleY: number, sceneGraph: ISceneGraph, border: IBorder, config: IGameConfig, tweens?: ITweenManager) {
         const { displayWidth, displayHeight } = config.inventory.items.food;
 
         foodLayer.objects.forEach(foodMeta => {
             const x = foodMeta.left * scaleX + displayWidth / 2;
             const y = foodMeta.top * scaleY + displayHeight;
-            createFood(x, y, poolManager, collisionManager, sceneGraph, border, config);
+            createFood(x, y, poolManager, collisionManager, sceneGraph, border, config, tweens);
         });
     },
 
-    takeFood(food: DropItemInstance, player: IPlayerInstance, game: IGame, config: IGameConfig): void {
-        const wasAdded = inventoryComposition.increaseItem(player.inventory, config.inventory.items.food.name, config);
-        if (wasAdded) game.releaseObj(food);
+    takeFood(food: DropItemInstance, player: IPlayerInstance, game: IGame, config: IGameConfig, pendingFood: Set<DropItemInstance>): void {
+        const { inventory } = player;
+        const { name } = config.inventory.items.food;
+        if (pendingFood.has(food) || pendingFood.size >= inventoryComposition.availableCapacity(inventory, name, config)) return;
+
+        const pickup = config.itemEffects?.pickup;
+        const overlay = game.view.sceneGraph?.overlayLayer;
+        const screen = game.app?.screen;
+        if (!pickup?.enabled || !overlay || !screen) {
+            if (inventoryComposition.increaseItem(inventory, name, config)) game.releaseObj(food);
+            return;
+        }
+
+        pendingFood.add(food);
+        game.collisionManager.unregisterBody(food.body);
+        const { display } = food;
+        game.tweenManager.kill(display);
+
+        // Учитываем текущий масштаб камеры и смещение idle до отрисовки кадра.
+        const transform = overlay.getGlobalTransform().invert().append(display.getGlobalTransform());
+        overlay.addChild(display);
+        display.setFromMatrix(transform);
+
+        const onArrival = (): void => {
+            if (!pendingFood.delete(food)) return;
+            inventoryComposition.increaseItem(inventory, name, config);
+            game.releaseObj(food);
+        };
+        itemEffectsComposition.pickup(game.tweenManager, display, screen, pickup, onArrival);
     },
 
-    throwStack(inventory: IPlayerInventory, stackIndex: number, player: IPlayerInstance, poolManager: IPoolManager, collisionManager: ICollisionManager, sceneGraph: ISceneGraph, border: IBorder, config: IGameConfig): void {
+    throwStack(inventory: IPlayerInventory, stackIndex: number, player: IPlayerInstance, poolManager: IPoolManager, collisionManager: ICollisionManager, sceneGraph: ISceneGraph, border: IBorder, config: IGameConfig, tweens?: ITweenManager): void {
         const inventoryItem = inventoryComposition.getItem(inventory, stackIndex);
         if (!inventoryItem) return;
 
@@ -59,26 +87,25 @@ export const dropItemsComposition = {
             const dropX = player.x + directionX * dropDistance + randomOffsetX;
             const dropY = player.y + randomOffsetY;
 
-            if (name === config.inventory.items.food.name) createFood(dropX, dropY, poolManager, collisionManager, sceneGraph, border, config);
+            if (name === config.inventory.items.food.name) createFood(dropX, dropY, poolManager, collisionManager, sceneGraph, border, config, tweens);
         }
     },
 
-    throwStackIfEvent(inventory: IPlayerInventory, player: IPlayerInstance, eventManager: IEventManager<string>, inboxName: string, poolManager: IPoolManager, collisionManager: ICollisionManager, sceneGraph: ISceneGraph, border: IBorder, config: IGameConfig): boolean {
+    throwStackIfEvent(inventory: IPlayerInventory, player: IPlayerInstance, eventManager: IEventManager<string>, inboxName: string, poolManager: IPoolManager, collisionManager: ICollisionManager, sceneGraph: ISceneGraph, border: IBorder, config: IGameConfig, tweens?: ITweenManager): boolean {
         const event = eventManager.pullEvent<ThrowStackEvent>(inboxName, THROW_STACK_EVENT);
         if (!event) return false;
 
-        this.throwStack(inventory, event.stackIndex, player, poolManager, collisionManager, sceneGraph, border, config);
+        this.throwStack(inventory, event.stackIndex, player, poolManager, collisionManager, sceneGraph, border, config, tweens);
         return true;
     }
 };
 
-function createFood(x: number, y: number, poolManager: IPoolManager, collisionManager: ICollisionManager, sceneGraph: ISceneGraph, border: IBorder, config: IGameConfig): void {
+function createFood(x: number, y: number, poolManager: IPoolManager, collisionManager: ICollisionManager, sceneGraph: ISceneGraph, border: IBorder, config: IGameConfig, tweens?: ITweenManager): void {
     const { displayWidth, displayHeight } = config.inventory.items.food;
 
     const food = poolManager.acquire<DropItemInstance>(ObjectTypes.food, () => {
         const display = new Sprite(Assets.get(config.img.food.key));
         display.anchor.set(0.5, 1);
-        display.setSize(displayWidth, displayHeight);
 
         const result = { type: ObjectTypes.food, x: 0, y: 0, display } as DropItemInstance;
         result.body = collisionManager.createRectCollider(0, 0, displayWidth, displayHeight, 0.5, 1, result);
@@ -86,9 +113,12 @@ function createFood(x: number, y: number, poolManager: IPoolManager, collisionMa
     });
     food.x = x;
     food.y = y;
+    food.display.angle = 0;
+    food.display.setSize(displayWidth, displayHeight);
     sceneGraph.setObjSpritePosition(food.display, food.x, food.y, border);
     collisionManager.setPosition(food.body, food.x, food.y);
 
     sceneGraph.addObjSprite(food.display);
     collisionManager.registerBody(food.body, ObjectTypes.food);
+    if (tweens && config.itemEffects?.idle) itemEffectsComposition.idle(tweens, food.display, config.itemEffects.idle);
 }

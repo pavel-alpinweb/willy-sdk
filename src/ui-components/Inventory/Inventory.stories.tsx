@@ -1,6 +1,8 @@
+import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite'
 import { expect, fn, userEvent, within } from 'storybook/test'
-import { InventoryComponent } from './Inventory.component.tsx'
+import { InventoryComponent, type InventoryProps } from './Inventory.component.tsx';
+import gameplay from '@/configs/gameplay.json';
 
 const meta: Meta<typeof InventoryComponent> = {
     title: 'Game Widgets/InventoryComponent',
@@ -83,6 +85,36 @@ export const Empty: Story = {
         items: [],
     },
 }
+
+function PickupDemo(props: InventoryProps) {
+    const [count, setCount] = useState(0);
+    const { maxSize, items: { food } } = gameplay.inventory;
+    const { name, maxStackSize } = food;
+    const items = Array.from({ length: Math.ceil(count / maxStackSize) }, (_, index) => ({ name, maxStackSize, amount: Math.min(maxStackSize, count - index * maxStackSize) }));
+
+    return (
+        <div style={{ display: 'grid', justifyItems: 'center', gap: 'var(--willy-space-4)' }}>
+            <InventoryComponent {...props} items={items} />
+            <div style={{ display: 'flex', gap: 'var(--willy-space-2)' }}>
+                <button type="button" disabled={count >= maxSize * maxStackSize} onClick={() => setCount(count + 1)}>Подобрать банку</button>
+                <button type="button" disabled={!count} onClick={() => setCount(0)}>Сбросить</button>
+            </div>
+        </div>
+    );
+}
+
+export const PickupAnimations: Story = {
+    name: 'Появление предмета и пополнение стека',
+    render: (args) => <PickupDemo {...args} />,
+    argTypes: { items: { control: false } },
+    parameters: {
+        docs: {
+            description: {
+                story: 'Подберите первую банку, чтобы увидеть появление иконки. Подберите вторую, чтобы увидеть пульсацию иконки и счётчика. Сброс очищает инвентарь для повторного просмотра.',
+            },
+        },
+    },
+};
 
 export const WithHighlight: Story = {
     args: {

@@ -121,6 +121,11 @@
     }
   }
 
+  &__icon-motion {
+    display: inline-flex;
+    pointer-events: none;
+  }
+
   &__item-icon {
     width: calc(var(--winv-slot-size) - 14px);
     height: calc(var(--winv-slot-size) - 14px);

@@ -3,11 +3,14 @@ import {
     type PointerEvent as ReactPointerEvent,
     useCallback,
     useEffect,
+    useLayoutEffect,
     useMemo,
     useRef,
     useState,
 } from 'react'
 import { createPortal } from 'react-dom'
+import { gsap } from 'gsap';
+import { itemEffectsComposition } from '@/compositions/ItemEffects.composition';
 import { useTranslation } from 'react-i18next'
 import FoodIcon from '@/assets/img/icons/food.svg?react'
 import gameplayConfig from '@/configs/gameplay.json'
@@ -78,6 +81,47 @@ const itemsConfig = gameplayConfig.inventory?.items as Record<string, {
 const DRAG_THRESHOLD_PX = 8
 const OUTSIDE_OFFSET_PX = 14
 
+function useInventoryEffects(items: InventoryItem[]) {
+    const previous = useRef(items);
+    const slotsRef = useRef<HTMLDivElement>(null);
+    const effects = useRef(new Map<number, gsap.core.Animation>());
+
+    useLayoutEffect(() => {
+        const active = effects.current;
+        return () => {
+            for (const animation of active.values()) animation.revert();
+            active.clear();
+        };
+    }, []);
+
+    useLayoutEffect(() => {
+        const before = previous.current;
+        previous.current = items;
+        for (let index = 0; index < TOTAL_SLOTS; index++) {
+            const item = items[index];
+            const old = before[index];
+            if (old?.name === item?.name && old?.amount === item?.amount) continue;
+
+            effects.current.get(index)?.revert();
+            effects.current.delete(index);
+            if (!item || items.length < before.length || window.matchMedia('(prefers-reduced-motion: reduce)').matches) continue;
+
+            const slot = slotsRef.current?.children[index];
+            const icon = slot?.querySelector<HTMLElement>('.willy-inventory__icon-motion');
+            const counter = slot?.querySelector<HTMLElement>('.willy-inventory__item-amount');
+            if (!icon || !counter) continue;
+
+            const { inventoryAppear, stackIncrease } = gameplayConfig.itemEffects;
+            let animation: gsap.core.Animation | null = null;
+            if (old?.name !== item.name) animation = itemEffectsComposition.inventoryAppear(gsap, icon, inventoryAppear);
+            else if (item.amount > old.amount) animation = itemEffectsComposition.stackIncrease(gsap, icon, counter, stackIncrease);
+            if (animation) effects.current.set(index, animation);
+        }
+    }, [items]);
+
+    return slotsRef;
+}
+
 export const InventoryComponent: FC<InventoryProps> = ({
                                                   items = [],
                                                   onThrowStack,
@@ -88,6 +132,7 @@ export const InventoryComponent: FC<InventoryProps> = ({
     const currentLang = i18n.language?.startsWith('ru') ? 'ru' : 'en'
 
     const rootRef = useRef<HTMLDivElement>(null)
+    const slotsRef = useInventoryEffects(items);
     const [pressedSlotIndex, setPressedSlotIndex] = useState<number | null>(null)
     const [dragState, setDragState] = useState<DragState>({
         isDragging: false,
@@ -305,7 +350,7 @@ export const InventoryComponent: FC<InventoryProps> = ({
             data-testid="willy-inventory"
         >
             {/* Сетка ячеек */}
-            <div className="willy-inventory__slots">
+            <div className="willy-inventory__slots" ref={slotsRef}>
                 {slots.map((slot) => {
                     const isFilled = !!slot.item
                     const isDraggingThis = dragState.isDragging && dragState.stackIndex === slot.stackIndex
@@ -337,7 +382,7 @@ export const InventoryComponent: FC<InventoryProps> = ({
 
                             {slot.item && (
                                 <>
-                                    {renderItemIcon(slot.item.name)}
+                                    <span className="willy-inventory__icon-motion">{renderItemIcon(slot.item.name)}</span>
                                     <span className="willy-inventory__item-amount">
                                         {slot.item.amount}
                                     </span>
