@@ -79,14 +79,11 @@ export function GameScreen() {
 
     const handleRestart = () => {
         const game = gameRef.current
-        if (game?.sceneManager) {
-            game.sceneManager.stopCurrentScene()
-            playerComposition.reset(playerStore)
-            startMainScene(game, daylightStore)
-            setIsPaused(false)
-        } else {
-            playerComposition.reset(playerStore)
-        }
+        if (!game?.sceneManager?.isCurrentSceneExists()) return
+
+        game.sceneManager.restartScene()
+        if (isPaused) game.resume()
+        setIsPaused(false)
     }
 
     const handleEscape = (event: KeyboardEvent) => {
@@ -131,7 +128,7 @@ export function GameScreen() {
                 <PauseModalComponent
                     isShow={isPaused}
                     onResume={handleResume}
-                    onAgain={handleResume}
+                    onAgain={handleRestart}
                     onToMenu={handleBackToMenu}
                 />
 

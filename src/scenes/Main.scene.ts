@@ -58,6 +58,9 @@ export class MainScene implements IScene {
     }
 
     public start(): void {
+        playerComposition.reset(this.store)
+        this.game.calendar?.reset()
+        this.syncDaylight()
         this.game.eventManager.registerInbox(MAIN_SCENE_INBOX, InputEvents.PointerTap)
         const sceneGraph = this.game.view.sceneGraph
 
@@ -160,7 +163,12 @@ export class MainScene implements IScene {
         this.sizeUnitsConverter = null
 
         if (this.player) {
-            playerComposition.destroyPlayer(this.player, this.game.animationManager, this.game.collisionManager)
+            playerComposition.destroyPlayer(
+                this.player,
+                this.game.animationManager,
+                this.game.collisionManager,
+                this.game.eventManager,
+            )
             this.player = null
         }
     }

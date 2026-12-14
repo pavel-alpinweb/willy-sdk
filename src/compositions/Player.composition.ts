@@ -1,6 +1,6 @@
 import {Rectangle, type Container, type Sprite} from 'pixi.js'
 import type { PixiArmatureDisplay } from 'pixi-dragonbones-runtime'
-import { INITIAL_LIVES, type PlayerStore } from '@/store/player.store'
+import type { PlayerStore } from '@/store/player.store'
 import type { AnimationConfig, IAnimationManager } from '@/engine/AnimationManager'
 import type { IParticleScope } from '@/engine/ParticlesManager'
 import type { IEventManager, PointerInputEvent, PointerTapEvent } from '@/engine/events'
@@ -77,12 +77,7 @@ export const playerComposition = {
     },
 
     reset(store: PlayerStore): void {
-        store.setState((state) => {
-            state.lives = INITIAL_LIVES
-            state.maxLives = INITIAL_LIVES
-            state.isDead = false
-            state.isGameOver = false
-        })
+        store.setState(store.getInitialState(), true)
     },
 
     createPlayer(
@@ -295,7 +290,10 @@ export const playerComposition = {
         player: PlayerInstance,
         animationManager: IAnimationManager,
         collisionManager: ICollisionManager,
+        eventManager: IEventManager,
     ): void {
+        eventManager.unregisterInbox(PLAYER_INBOX)
+        player.lightPoint.destroy()
         for (const cancel of player.activeCancels) {
             cancel()
         }
