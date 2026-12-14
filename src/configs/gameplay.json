@@ -124,6 +124,10 @@
     "tomb_walls_floor": {
       "key": "tomb_walls_floor",
       "filePath": "img/tomb_walls_floor.png"
+    },
+    "food": {
+      "key": "food",
+      "filepath": "img/food.png"
     }
   },
   "particles": {
