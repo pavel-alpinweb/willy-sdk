@@ -5,7 +5,9 @@ import { useStore } from 'zustand'
 import { ROUTES } from '@/router/routes'
 import { playerStore } from '@/store/player.store'
 import { createDaylightStore, type DaylightStore } from '@/store/daylight.store'
-import { playerComposition } from '@/compositions/Player.composition'
+import { inventoryStore, resetInventory } from '@/store/inventory.store'
+import { THROW_STACK_EVENT } from '@/compositions/DropItems.composition';
+import { playerComposition, USE_ITEM_EVENT } from '@/compositions/Player.composition';
 import { MainScene } from '@/scenes/Main.scene'
 import { useGame } from '@/hooks/useGame'
 import type { Game, IGameConfig } from '@/engine/Game.ts'
@@ -25,7 +27,7 @@ import './Game.screen.scss'
 
 const startMainScene = (game: Game, daylightStore: DaylightStore) => {
     if (game.sceneManager) {
-        game.sceneManager.startScene(new MainScene(game, playerStore, daylightStore))
+        game.sceneManager.startScene(new MainScene(game, playerStore, daylightStore, inventoryStore))
     }
 }
 
@@ -48,9 +50,10 @@ export function GameScreen() {
 
     const navigate = useNavigate()
     const { t } = useTranslation()
-    const lives = useStore(playerStore, (state) => state.lives)
-    const maxLives = useStore(playerStore, (state) => state.maxLives)
+    const currentCalories = useStore(playerStore, (state) => state.currentCalories);
+    const maxCalories = useStore(playerStore, (state) => state.maxCalories);
     const isGameOver = useStore(playerStore, (state) => state.isGameOver)
+    const inventoryItems = useStore(inventoryStore, (state) => state.items)
 
     const [isPaused, setIsPaused] = useState(false)
     const [daylightStore] = useState(createDaylightStore)
@@ -64,6 +67,7 @@ export function GameScreen() {
 
     const handleBackToMenu = () => {
         playerComposition.reset(playerStore)
+        resetInventory(inventoryStore)
         navigate(ROUTES.MAIN_MENU)
     }
 
@@ -87,12 +91,12 @@ export function GameScreen() {
     }
 
     const handleUseItem: InventoryProps['onUseItem'] = (payload) => {
-        console.log('[Inventory] onUseItem', payload)
-    }
+        gameRef.current?.eventManager.pushEvent(USE_ITEM_EVENT, payload);
+    };
 
     const handleThrowStack: InventoryProps['onThrowStack'] = (payload) => {
-        console.log('[Inventory] onThrowStack', payload)
-    }
+        gameRef.current?.eventManager.pushEvent(THROW_STACK_EVENT, payload);
+    };
 
     const handleEscape = (event: KeyboardEvent) => {
         if (isGameOver || !isReady) return
@@ -118,8 +122,8 @@ export function GameScreen() {
                 {/* 2. Слой интерфейса и виджетов (UiAnchor) */}
                 <UiAnchor anchor="top-left" offsetX={16} offsetY={16} interactive={false}>
                     <HealthBarComponent
-                        currentHealth={lives}
-                        maxHealth={maxLives}
+                        currentHealth={currentCalories}
+                        maxHealth={maxCalories}
                         showValue={true}
                     />
                 </UiAnchor>
@@ -130,7 +134,7 @@ export function GameScreen() {
 
                 <UiAnchor anchor="bottom-center" offsetY={16}>
                     <InventoryComponent
-                        items={[{ name: 'food', amount: 4, maxStackSize: 5 }]}
+                        items={inventoryItems}
                         onUseItem={handleUseItem}
                         onThrowStack={handleThrowStack}
                     />

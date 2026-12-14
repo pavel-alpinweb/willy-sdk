@@ -17,11 +17,14 @@
         },
         "map.tmx": {
             "scale": 4,
-            "selectedLayer": 2,
+            "selectedLayer": 3,
             "viewCenter": {
                 "x": 168.875,
                 "y": 159
             }
+        },
+        "map.tmx#food": {
+            "scaleInDock": 1
         },
         "map.tmx#tomb_walls_floor": {
             "scaleInDock": 2
@@ -41,7 +44,7 @@
     ],
     "tileset.embedInMap": true,
     "tileset.tileSize": {
-        "height": 16,
-        "width": 16
+        "height": 50,
+        "width": 18
     }
 }

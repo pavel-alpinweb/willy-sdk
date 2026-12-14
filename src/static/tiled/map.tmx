@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="20" height="20" tilewidth="16" tileheight="16" infinite="0" nextlayerid="4" nextobjectid="2">
+<map version="1.10" tiledversion="1.12.2" orientation="orthogonal" renderorder="right-down" width="20" height="20" tilewidth="16" tileheight="16" infinite="0" nextlayerid="5" nextobjectid="7">
  <tileset firstgid="1" name="tomb_walls_floor" tilewidth="16" tileheight="16" tilecount="299" columns="13">
   <image source="../img/tomb_walls_floor.png" width="208" height="368"/>
+ </tileset>
+ <tileset firstgid="300" name="food" tilewidth="18" tileheight="50" tilecount="1" columns="1">
+  <image source="../img/food.png" width="18" height="50"/>
  </tileset>
  <layer id="1" name="floor_layer" width="20" height="20">
   <data encoding="csv">
@@ -55,5 +58,12 @@
   <object id="1" name="player" x="168" y="294.5">
    <point/>
   </object>
+ </objectgroup>
+ <objectgroup id="4" name="food_layer">
+  <object id="2" gid="300" x="285.75" y="261.25" width="9" height="20.75"/>
+  <object id="3" gid="300" x="286.75" y="72.625" width="9" height="20.75"/>
+  <object id="4" gid="300" x="24.25" y="79.625" width="9" height="20.75"/>
+  <object id="5" gid="300" x="21" y="263.375" width="9" height="20.75"/>
+  <object id="6" gid="300" x="159.75" y="173.125" width="9" height="20.75"/>
  </objectgroup>
 </map>

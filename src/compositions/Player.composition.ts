@@ -9,39 +9,49 @@ import type { ISceneGraph } from '@/engine/SceneGraph'
 import type { IBorder } from '@/engine/Border'
 import type { ICamera } from '@/engine/Camera'
 import type { IGridStore } from '@/engine/GridStore'
+import type { IGameConfig } from '@/engine/Game.ts';
 import gameplay from '@/configs/gameplay.json'
 import { type IVector, Vector } from "@/engine/Vector.ts";
 import type {ILightManager} from "@/engine/LightManager.ts";
 import type {IColliderBody, ICollisionManager} from "@/engine/CollisionManager.ts";
 import { ObjectTypes } from '@/compositions/objectTypes'
 import { TileLayers } from '@/compositions/tileLayers'
+import { inventoryComposition } from '@/compositions/Inventory.composition.ts';
+
+export const USE_ITEM_EVENT = 'UseItem';
+
+export interface UseItemEvent {
+    name: string;
+}
 
 export type PlayerAnimationState = 'idle' | 'run' | 'die'
 export const PLAYER_HIT_EFFECT_ID = 'playerHitSparks'
 export const PLAYER_EXPLOSION_EFFECT_IDS = ['explosionSmoke', 'explosionFire'] as const
 
-export interface PlayerParticleEffects {
+export interface IPlayerParticleEffects {
     scope: IParticleScope
     hit: boolean
     explosion: boolean
 }
 
-export interface PlayerCreateOptions {
-    x?: number
-    y?: number
-    scale?: number
-    speed: number
-    bodyWidth: number
-    bodyHeight: number
-    anchorX: number
-    anchorY: number
+export interface IInventoryItem {
+    name: string,
+    amount: number,
+    maxStackSize: number
 }
 
-export interface PlayerInstance {
+export interface IPlayerInventory {
+    items: IInventoryItem[]
+}
+
+export interface IPlayerInstance {
     x: number
     y: number
     speed: number
     velocity: IVector
+    inventory: IPlayerInventory
+    currentCalories: number
+    maxCalories: number
     body: IColliderBody,
     display: PixiArmatureDisplay
     lightPoint: Sprite
@@ -57,17 +67,17 @@ const PLAYER_INBOX = 'Player'
 
 export const playerComposition = {
     takeDamage(store: PlayerStore): boolean {
-        let died = false
+        let died = false;
         store.setState((state) => {
-            if (state.isDead || state.lives <= 0) return
+            if (state.isDead || state.currentCalories <= 0) return;
 
-            state.lives = Math.max(0, state.lives - 1)
-            if (state.lives === 0) {
-                state.isDead = true
-                died = true
+            state.currentCalories = Math.max(0, state.currentCalories - 1);
+            if (state.currentCalories === 0) {
+                state.isDead = true;
+                died = true;
             }
-        })
-        return died || store.getState().isDead
+        });
+        return died || store.getState().isDead;
     },
 
     setGameOver(store: PlayerStore, value: boolean): void {
@@ -80,37 +90,36 @@ export const playerComposition = {
         store.setState(store.getInitialState(), true)
     },
 
-    createPlayer(
-        animationManager: IAnimationManager,
-        eventManager: IEventManager,
-        lightManager: ILightManager,
-        collisionManager: ICollisionManager,
-        options: PlayerCreateOptions,
-    ): PlayerInstance {
-        eventManager.registerInbox(PLAYER_INBOX, InputEvents.KeyW, InputEvents.KeyA, InputEvents.KeyS, InputEvents.KeyD, InputEvents.PointerHold);
+    createPlayer(animationManager: IAnimationManager, eventManager: IEventManager<string>, lightManager: ILightManager, collisionManager: ICollisionManager, config: IGameConfig): IPlayerInstance {
+        eventManager.registerInbox(PLAYER_INBOX, InputEvents.KeyW, InputEvents.KeyA, InputEvents.KeyS, InputEvents.KeyD, InputEvents.PointerHold, USE_ITEM_EVENT);
 
-        const display = animationManager.createArmature(ARMATURE_NAME, DRAGONBONES_DATA_NAME)
+        const display = animationManager.createArmature(ARMATURE_NAME, DRAGONBONES_DATA_NAME);
 
-        const { x = 0, y = 0, speed, scale = 1, bodyWidth, bodyHeight, anchorX, anchorY } = options
+        const { speed, scale = 1, bodyWidth, bodyHeight, anchorX, anchorY, calories } = config.player;
+        const x = 0;
+        const y = 0;
 
-        display.x = x
-        display.y = y
-        display.scale.set(scale)
+        display.x = x;
+        display.y = y;
+        display.scale.set(scale);
 
-        display.eventMode = 'static'
-        display.cursor = 'pointer'
+        display.eventMode = 'static';
+        display.cursor = 'pointer';
 
-        display.hitArea = PLAYER_HIT_AREA.clone()
+        display.hitArea = PLAYER_HIT_AREA.clone();
 
         const lightPoint = lightManager.createLightPointSprite(150, '#E41F24');
         lightManager.registerLightPointSprite(lightPoint);
 
-        const player: PlayerInstance = {
+        const player: IPlayerInstance = {
             x,
             y,
             speed,
             lightPoint,
             velocity: new Vector(),
+            inventory: { items: [] },
+            currentCalories: calories.startCalories,
+            maxCalories: calories.maxCalories,
             body: null as unknown as IColliderBody,
             display,
             currentState: null,
@@ -124,7 +133,7 @@ export const playerComposition = {
     },
 
     movePlayer(
-        player: PlayerInstance,
+        player: IPlayerInstance,
         eventManager: IEventManager,
         camera: ICamera,
         gridStore: IGridStore,
@@ -141,7 +150,7 @@ export const playerComposition = {
     },
 
     updatePlayerPosition(
-        player: PlayerInstance,
+        player: IPlayerInstance,
         x: number,
         y: number,
         sceneGraph: ISceneGraph,
@@ -164,7 +173,7 @@ export const playerComposition = {
     },
 
     updatePlayerView(
-        player: PlayerInstance,
+        player: IPlayerInstance,
         border: IBorder,
         sceneGraph: ISceneGraph,
         animationManager: IAnimationManager,
@@ -192,7 +201,7 @@ export const playerComposition = {
     },
 
     setAnimationState(
-        player: PlayerInstance,
+        player: IPlayerInstance,
         animationManager: IAnimationManager,
         nextState: PlayerAnimationState,
     ): void {
@@ -212,7 +221,7 @@ export const playerComposition = {
     },
 
     playAnimationOnce(
-        player: PlayerInstance,
+        player: IPlayerInstance,
         animationManager: IAnimationManager,
         nextState: PlayerAnimationState,
         onComplete?: () => void,
@@ -233,7 +242,7 @@ export const playerComposition = {
     },
 
     isPointerOverPlayer(
-        player: PlayerInstance,
+        player: IPlayerInstance,
         event: PointerTapEvent,
     ): boolean {
         const localPoint = player.display.toLocal(event.global)
@@ -243,51 +252,44 @@ export const playerComposition = {
         return player.display.getLocalBounds().containsPoint(localPoint.x, localPoint.y)
     },
 
-    handleInput(
-        player: PlayerInstance,
-        eventManager: IEventManager<string>,
-        inboxName: string,
+    burnCalories(
+        player: IPlayerInstance,
+        config: IGameConfig,
+        deltaMS: number,
         animationManager: IAnimationManager,
         store: PlayerStore,
         coordinateSpace: Container,
-        effects?: PlayerParticleEffects,
+        effects?: IPlayerParticleEffects,
     ): void {
-        const pointerEvent = eventManager.pullEvent<PointerTapEvent>(
-            inboxName,
-            InputEvents.PointerTap,
-        )
+        const currentStore = store.getState();
+        if (currentStore.isDead || currentStore.isGameOver) return;
 
-        if (!pointerEvent) return
+        player.currentCalories = Math.max(0, player.currentCalories - config.player.calories.calorieBurnRateInSec * (deltaMS / 1000));
+        if (player.currentCalories > 0) return;
 
-        const currentStore = store.getState()
-        if (currentStore.isDead || currentStore.isGameOver) return
+        store.setState((state) => { state.isDead = true; });
+        this.playAnimationOnce(player, animationManager, 'die', () => { this.setGameOver(store, true); });
 
-        const isOverPlayer = this.isPointerOverPlayer(player, pointerEvent)
-        if (!isOverPlayer) return
-
-        const died = this.takeDamage(store)
-        if (died) {
-            this.playAnimationOnce(player, animationManager, 'die', () => {
-                this.setGameOver(store, true)
-            })
-
-            if (effects?.explosion) {
-                const center = coordinateSpace.toLocal({
-                    x: PLAYER_HIT_AREA.x + PLAYER_HIT_AREA.width / 2,
-                    y: PLAYER_HIT_AREA.y + PLAYER_HIT_AREA.height / 2,
-                }, player.display)
-                for (const effectId of PLAYER_EXPLOSION_EFFECT_IDS) {
-                    effects.scope.play(effectId, center)
-                }
-            }
-        }
-        if (effects?.hit) {
-            effects.scope.play(PLAYER_HIT_EFFECT_ID, coordinateSpace.toLocal(pointerEvent.global))
+        if (effects?.explosion) {
+            const center = coordinateSpace.toLocal({ x: PLAYER_HIT_AREA.x + PLAYER_HIT_AREA.width / 2, y: PLAYER_HIT_AREA.y + PLAYER_HIT_AREA.height / 2 }, player.display);
+            for (const effectId of PLAYER_EXPLOSION_EFFECT_IDS) effects.scope.play(effectId, center);
         }
     },
 
+    eat(player: IPlayerInstance, eventManager: IEventManager<string>, config: IGameConfig): void {
+        const event = eventManager.pullEvent<UseItemEvent>(PLAYER_INBOX, USE_ITEM_EVENT);
+        if (!event || player.currentState === 'die') return;
+
+        const calories = config.inventory.items.food.calories ?? 0;
+
+        const wasRemoved = inventoryComposition.decreaseItem(player.inventory, event.name);
+        if (!wasRemoved) return;
+
+        player.currentCalories = Math.min(config.player.calories.maxCalories, player.currentCalories + calories);
+    },
+
     destroyPlayer(
-        player: PlayerInstance,
+        player: IPlayerInstance,
         animationManager: IAnimationManager,
         collisionManager: ICollisionManager,
         eventManager: IEventManager,
@@ -306,7 +308,7 @@ export const playerComposition = {
 }
 
 function calculatePlayerVelocityByKeyboard(
-    player: PlayerInstance,
+    player: IPlayerInstance,
     eventManager: IEventManager
 ): void {
     player.velocity.x =
@@ -322,7 +324,7 @@ function calculatePlayerVelocityByKeyboard(
 }
 
 function calculateNormalizedPlayerVelocityByMouse(
-    player: PlayerInstance,
+    player: IPlayerInstance,
     eventManager: IEventManager,
     camera: ICamera,
 ): void {
@@ -342,7 +344,7 @@ function calculateNormalizedPlayerVelocityByMouse(
 }
 
 function adjustPlayerVelocityByTiles(
-    player: PlayerInstance,
+    player: IPlayerInstance,
     gridStore: IGridStore,
     collisionManager: ICollisionManager,
 ): void {
@@ -358,7 +360,7 @@ function adjustPlayerVelocityByTiles(
 }
 
 function applyPlayerMovement(
-    player: PlayerInstance,
+    player: IPlayerInstance,
     collisionManager: ICollisionManager,
 ): void {
     if (player.velocity.isZero()) return

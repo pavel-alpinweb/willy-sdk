@@ -1,22 +1,24 @@
-import { createStore } from 'zustand/vanilla'
-import { immer } from 'zustand/middleware/immer'
+import { createStore } from 'zustand/vanilla';
+import { immer } from 'zustand/middleware/immer';
+import type { IPlayerInstance } from '@/compositions/Player.composition.ts';
+import type { IGameConfig } from '@/engine/Game.ts';
 
 export interface PlayerState {
-    lives: number
-    maxLives: number
-    isDead: boolean
-    isGameOver: boolean
+    currentCalories: number;
+    maxCalories: number;
+    isDead: boolean;
+    isGameOver: boolean;
 }
 
-export const INITIAL_LIVES = 3
+export const playerStore = createStore<PlayerState>()(immer(() => ({ currentCalories: 1, maxCalories: 1, isDead: false, isGameOver: false })));
 
-export const playerStore = createStore<PlayerState>()(
-    immer(() => ({
-        lives: INITIAL_LIVES,
-        maxLives: INITIAL_LIVES,
-        isDead: false,
-        isGameOver: false,
-    })),
-)
+export type PlayerStore = typeof playerStore;
 
-export type PlayerStore = typeof playerStore
+export function syncPlayer(store: PlayerStore, player: IPlayerInstance, config: IGameConfig): void {
+    const currentCalories = Math.ceil(player.currentCalories);
+    const maxCalories = config.player.calories.maxCalories;
+    const previous = store.getState();
+    if (previous.currentCalories === currentCalories && previous.maxCalories === maxCalories) return;
+
+    store.setState({ currentCalories, maxCalories });
+}
