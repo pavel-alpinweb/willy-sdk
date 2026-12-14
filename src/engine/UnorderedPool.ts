@@ -3,6 +3,7 @@ export interface IPoolManager {
     release<T extends object>(type: string, item: T): boolean;
     forEachUsed<T extends object>(type: string, callback: (item: T, index: number) => void): void;
     copyUsedItemsTo<T extends object>(typeOrTypes: string | readonly string[], targetArray: T[]): void;
+    clear(): void;
 }
 
 export interface IUnorderedPool<T extends object> {
@@ -63,6 +64,10 @@ export class PoolManager implements IPoolManager {
                 );
             }
         }
+    }
+
+    public clear(): void {
+        this.#allPools = {};
     }
 }
 

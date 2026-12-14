@@ -140,8 +140,7 @@ export interface IGame {
 
     init(options: GameInitOptions): Promise<void>;
     resize(width: number, height: number): void;
-    pause(): void;
-    resume(): void;
+    reset(): void;
     destroy(): void;
     updateCamera(border: IBorder, globalPixelX: number, globalPixelY: number): void;
     debugDrawAllPhysicsBodies(border: IBorder): void;
@@ -304,20 +303,35 @@ export class Game implements IGame {
         }
     }
 
-    public pause(): void {
-        if (this.#destroyed) return;
-        this.#heldPointerPosition = null;
-        this.sceneManager?.pauseCurrentScene();
-        this.audioManager.pauseAll();
-        this.eventManager.clearAllEvents();
-    }
+    public reset(): void {
+        if (!this.#initialized || this.#destroyed) return;
 
-    public resume(): void {
-        if (this.#destroyed) return;
         this.#heldPointerPosition = null;
-        this.eventManager.clearAllEvents();
-        this.sceneManager?.resumeCurrentScene();
-        this.audioManager.resumeAll();
+        this.sceneManager?.stopCurrentScene();
+        this.audioManager.stopAll();
+        this.animationManager.destroy();
+        this.particlesManager.destroy();
+        this.particlesManager.init(this.config?.particles?.effects);
+
+        if (this.particles3DManager) {
+            this.particles3DManager.destroy();
+            this.particles3DManager.init(this.config?.particles3d?.effects);
+        }
+        this.scene3DManager?.clear();
+
+        this.collisionManager.unregisterAllBodies();
+        this.collisionManager.unregisterAllHandlers();
+        this.poolManager.clear();
+        this.lightManager?.disableAmbientLighting();
+        this.view.sceneGraph?.clear();
+        this.view.debugPhysicsGraphics?.clear();
+        this.calendar?.reset();
+        this.eventManager.clearAll();
+
+        if (this.config?.camera && this.app?.renderer) {
+            this.camera = new Camera(this.app.renderer.width, this.app.renderer.height, this.config.camera);
+            this.eventManager.registerInbox('Camera', 'scaleWorld');
+        }
     }
 
     public destroy(): void {

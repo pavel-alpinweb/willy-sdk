@@ -32,6 +32,7 @@ export interface ISceneGraph {
     addWorldDebugGraphics(graphics: ContainerChild): void;
     addHud(displayObject: ContainerChild): void;
     applyCameraTransform(camera: ICamera, border: IBorder): void;
+    clear(): void;
 }
 
 export class SceneGraph implements ISceneGraph {
@@ -126,5 +127,13 @@ export class SceneGraph implements ISceneGraph {
         const stageY = camera.toViewportPixelY(border.pixelTop);
         this.gameObjects.position.set(stageX, stageY);
         this.gameObjects.scale.set(camera.getScale());
+    }
+
+    public clear(): void {
+        this.allTileSpritesContainer.removeChildren();
+        this.objectsSpriteContainer.removeChildren();
+        this.overlayLayer.removeChildren();
+        this.gameObjects.position.set(0, 0);
+        this.gameObjects.scale.set(1, 1);
     }
 }

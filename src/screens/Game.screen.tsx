@@ -72,23 +72,23 @@ export function GameScreen() {
     }
 
     const handlePause = () => {
-        gameRef.current?.pause()
-        setIsPaused(true)
-    }
+        gameRef.current?.sceneManager?.pauseCurrentScene();
+        setIsPaused(true);
+    };
 
     const handleResume = () => {
-        gameRef.current?.resume()
-        setIsPaused(false)
-    }
+        gameRef.current?.sceneManager?.resumeCurrentScene();
+        setIsPaused(false);
+    };
 
     const handleRestart = () => {
-        const game = gameRef.current
-        if (!game?.sceneManager?.isCurrentSceneExists()) return
+        const game = gameRef.current;
+        if (!game) return;
 
-        game.sceneManager.restartScene()
-        if (isPaused) game.resume()
-        setIsPaused(false)
-    }
+        game.reset();
+        startMainScene(game, daylightStore);
+        setIsPaused(false);
+    };
 
     const handleUseItem: InventoryProps['onUseItem'] = (payload) => {
         gameRef.current?.eventManager.pushEvent(USE_ITEM_EVENT, payload);
