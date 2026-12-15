@@ -72,12 +72,12 @@ export function GameScreen() {
     }
 
     const handlePause = () => {
-        gameRef.current?.sceneManager?.pauseCurrentScene();
+        gameRef.current?.pause();
         setIsPaused(true);
     };
 
     const handleResume = () => {
-        gameRef.current?.sceneManager?.resumeCurrentScene();
+        gameRef.current?.resume();
         setIsPaused(false);
     };
 
