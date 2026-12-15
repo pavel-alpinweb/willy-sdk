@@ -135,6 +135,7 @@ export class MainScene implements IScene {
         syncInventory(this.inventoryStore, this.player.inventory);
         syncDaylight(this.daylightStore, this.game.calendar);
 
+        this.game.tweenManager.update(ticker.deltaMS);
         playerComposition.updatePlayerView(this.player, this.gridStore.getBorder(), sceneGraph, this.game.animationManager, this.game.lightManager);
         this.game.animationManager.updateAnimation(ticker.deltaMS);
         this.game.particlesManager.updateParticles(ticker.deltaMS);
@@ -148,6 +149,7 @@ export class MainScene implements IScene {
         this.game.collisionManager.unregisterAllHandlers();
         for (const food of this.pendingFood) this.game.releaseObj(food);
         this.pendingFood.clear();
+        this.game.tweenManager.clear();
         this.playerEffects?.scope.destroy();
         this.playerEffects = undefined;
 
