@@ -10,7 +10,7 @@ import { THROW_STACK_EVENT } from '@/compositions/DropItems.composition';
 import { playerComposition, USE_ITEM_EVENT } from '@/compositions/Player.composition';
 import { MainScene } from '@/scenes/Main.scene'
 import { useGame } from '@/hooks/useGame'
-import type { Game, IGameConfig } from '@/engine/Game.ts'
+import type { Game, IGameConfig } from '@/engine/Game.ts';
 import { useKeyDown } from '@/hooks/useKeyDown'
 import { UiViewport } from '@/ui-components/UiViewport'
 import { UiAnchor } from '@/ui-components/UiAnchor'
@@ -24,12 +24,6 @@ import { UiModal } from '@/ui-components/UiModal'
 import LogoSvg from '@/assets/img/logo/logo.svg?react'
 import gameplay from '@/configs/gameplay.json'
 import './Game.screen.scss'
-
-const startMainScene = (game: Game, daylightStore: DaylightStore) => {
-    if (game.sceneManager) {
-        game.sceneManager.startScene(new MainScene(game, playerStore, daylightStore, inventoryStore))
-    }
-}
 
 function DaylightWidget({ store }: { store: DaylightStore }) {
     const period = useStore(store, (state) => state.period)
@@ -45,6 +39,7 @@ function DaylightWidget({ store }: { store: DaylightStore }) {
 }
 
 export function GameScreen() {
+    const sceneRef = useRef<MainScene | null>(null);
     const stageRef = useRef<HTMLDivElement | null>(null)
     const canvasRef = useRef<HTMLCanvasElement | null>(null)
 
@@ -58,11 +53,16 @@ export function GameScreen() {
     const [isPaused, setIsPaused] = useState(false)
     const [daylightStore] = useState(createDaylightStore)
 
+    const startMainScene = (game: Game) => {
+        sceneRef.current = new MainScene(game, playerStore, daylightStore, inventoryStore);
+        game.sceneManager?.startScene(sceneRef.current);
+    };
+
     const { gameRef, isReady, progress, error } = useGame({
         stageRef,
         canvasRef,
         config: gameplay as IGameConfig,
-        onReady: (game) => startMainScene(game, daylightStore),
+        onReady: startMainScene,
     })
 
     const handleBackToMenu = () => {
@@ -86,7 +86,7 @@ export function GameScreen() {
         if (!game) return;
 
         game.reset();
-        startMainScene(game, daylightStore);
+        startMainScene(game);
         setIsPaused(false);
     };
 
@@ -136,6 +136,7 @@ export function GameScreen() {
                     <InventoryComponent
                         items={inventoryItems}
                         onUseItem={handleUseItem}
+                        resolveDragAction={({ item, clientX, clientY }) => sceneRef.current?.resolveInventoryAction(item.name, clientX, clientY) ?? null}
                         onThrowStack={handleThrowStack}
                     />
                 </UiAnchor>

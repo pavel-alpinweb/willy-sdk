@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { expect, fn, userEvent, within } from 'storybook/test'
+import { expect, fireEvent, fn, userEvent, within } from 'storybook/test';
+import i18n from '@/localization/i18n';
 import { InventoryComponent, type InventoryProps } from './Inventory.component.tsx';
 import gameplay from '@/configs/gameplay.json';
 
@@ -21,6 +22,7 @@ const meta: Meta<typeof InventoryComponent> = {
             control: 'object',
             description: 'Array of inventory items (supports food)',
         },
+        resolveDragAction: { control: false, description: 'Return eat, use or cook over a valid target, or null to drop the stack.' },
         onThrowStack: {
             action: 'throwStack',
             description: 'Emitted when a slot stack is dragged outside the inventory HUD',
@@ -138,6 +140,33 @@ export const InteractiveUseItem: Story = {
         await expect(args.onUseItem).toHaveBeenCalled()
     },
 }
+
+export const DragToPlayer: Story = {
+    args: { items: [{ name: 'food', amount: 4 }], onUseItem: fn(), onThrowStack: fn() },
+    render: (args) => (
+        <div style={{ display: 'grid', justifyItems: 'center', gap: 'var(--willy-space-8)' }}>
+            <div data-inventory-target style={{ padding: 'var(--willy-space-6)', background: 'var(--willy-color-surface-raised)' }}>
+                {i18n.language.startsWith('ru') ? 'Персонаж' : 'Player'}
+            </div>
+            <InventoryComponent {...args} resolveDragAction={({ clientX, clientY }) => document.elementFromPoint(clientX, clientY)?.closest('[data-inventory-target]') ? 'eat' : null} />
+        </div>
+    ),
+    play: async ({ canvas, args }) => {
+        const slot = canvas.getByRole('button', { name: /food/i });
+        const target = canvas.getByText(/^(Player|Персонаж)$/).getBoundingClientRect();
+        const start = slot.getBoundingClientRect();
+        const pointer = { pointerId: 1, pointerType: 'mouse', clientX: target.left + target.width / 2, clientY: target.top + target.height / 2 };
+        await fireEvent.pointerDown(slot, { ...pointer, clientX: start.left, clientY: start.top });
+        await fireEvent.pointerMove(slot, { ...pointer, clientX: start.left - 100 });
+        const badge = document.querySelector('.willy-inventory__drag-badge');
+        await expect(badge).toHaveTextContent(i18n.t('inventory_drop'));
+        await fireEvent.pointerMove(slot, pointer);
+        await expect(badge).toHaveTextContent(i18n.t('inventory_eat'));
+        await fireEvent.pointerUp(slot, pointer);
+        await expect(args.onUseItem).toHaveBeenCalledTimes(1);
+        await expect(args.onThrowStack).not.toHaveBeenCalled();
+    },
+};
 
 export const MobileLandscapeViewport: Story = {
     args: {

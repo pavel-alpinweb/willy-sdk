@@ -1,4 +1,9 @@
 {
+  "inventory_drag_outside": { "en": "Drag outside", "ru": "Перетащите наружу" },
+  "inventory_drop": { "en": "Drop", "ru": "Бросить" },
+  "inventory_eat": { "en": "Eat", "ru": "Съесть" },
+  "inventory_use": { "en": "Use", "ru": "Использовать" },
+  "inventory_cook": { "en": "Cook", "ru": "Приготовить" },
   "main_title": {
     "en": "Willy SDK",
     "ru": "Вилли SDK"

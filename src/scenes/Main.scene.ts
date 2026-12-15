@@ -62,6 +62,15 @@ export class MainScene implements IScene {
         this.inventoryStore = inventoryStore;
     }
 
+    public resolveInventoryAction(name: string, clientX: number, clientY: number): 'eat' | null {
+        const { app } = this.game;
+        if (!app || !this.player || this.player.currentState === 'die' || name !== 'food') return null;
+        const global = { x: 0, y: 0 };
+        app.renderer.events.mapPositionToPoint(global, clientX, clientY);
+        // Проверка попадания переводит координаты Pixi в локальные координаты персонажа с учётом камеры.
+        return playerComposition.isPointerOverPlayer(this.player, { global }) ? 'eat' : null;
+    }
+
     public start(): void {
         playerComposition.reset(this.store);
         this.game.calendar?.reset();
