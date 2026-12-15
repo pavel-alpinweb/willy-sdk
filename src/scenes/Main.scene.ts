@@ -10,6 +10,7 @@ import { Border } from '@/engine/Border';
 import { GridStore, type IChunk, type IGridStore } from '@/engine/GridStore';
 import type { BaseLayerData, GroupedObjLayerData, ObjLayerData } from '@/engine/TiledParser';
 import {
+    PLAYER_DIED_EVENT,
     PLAYER_EXPLOSION_EFFECT_IDS,
     PLAYER_HIT_EFFECT_ID,
     playerComposition,
@@ -75,7 +76,7 @@ export class MainScene implements IScene {
         playerComposition.reset(this.store);
         this.game.calendar?.reset();
         syncDaylight(this.daylightStore, this.game.calendar);
-        this.game.eventManager.registerInbox(MAIN_SCENE_INBOX, THROW_STACK_EVENT);
+        this.game.eventManager.registerInbox(MAIN_SCENE_INBOX, THROW_STACK_EVENT, PLAYER_DIED_EVENT);
         const sceneGraph = this.game.view.sceneGraph;
 
         const player = playerComposition.createPlayer(this.game.animationManager, this.game.eventManager, this.game.lightManager!, this.game.collisionManager, this.game.config!);
@@ -125,20 +126,22 @@ export class MainScene implements IScene {
 
         this.game.updateCamera(this.gridStore.getBorder(), this.player.x, this.player.y);
         this.game.calendar?.addMs(ticker.deltaMS);
-        playerComposition.movePlayer(this.player, this.game.eventManager, camera, this.gridStore, this.game.collisionManager, ticker.deltaMS);
+        playerComposition.movePlayer(this.player, this.game.eventManager, camera, this.gridStore, this.game.collisionManager, this.game.audioManager, this.game.config, ticker.deltaMS);
         this.game.collisionManager.handleCollisions();
-        playerComposition.eat(this.player, this.game.eventManager, this.game.config);
-        playerComposition.burnCalories(this.player, this.game.config, ticker.deltaMS, this.game.animationManager, this.store, targetContainer, this.playerEffects);
-        dropItemsComposition.throwStackIfEvent(this.player.inventory, this.player, this.game.eventManager, MAIN_SCENE_INBOX, this.game.poolManager, this.game.collisionManager, sceneGraph, this.gridStore.getBorder(), this.game.config, this.game.tweenManager);
+        playerComposition.eat(this.player, this.game.eventManager, this.game.audioManager, this.game.config);
+        playerComposition.burnCalories(this.player, this.game.config, ticker.deltaMS, this.game.animationManager, this.game.eventManager, this.game.audioManager, this.store, targetContainer, this.playerEffects);
+        dropItemsComposition.throwStackIfEvent(this.player.inventory, this.player, this.game.eventManager, MAIN_SCENE_INBOX, this.game.poolManager, this.game.collisionManager, sceneGraph, this.gridStore.getBorder(), this.game.config, this.game.tweenManager, this.game.audioManager);
 
         syncPlayer(this.store, this.player, this.game.config);
         syncInventory(this.inventoryStore, this.player.inventory);
         syncDaylight(this.daylightStore, this.game.calendar);
 
+        this.game.tweenManager.update(ticker.deltaMS);
         playerComposition.updatePlayerView(this.player, this.gridStore.getBorder(), sceneGraph, this.game.animationManager, this.game.lightManager);
         this.game.animationManager.updateAnimation(ticker.deltaMS);
         this.game.particlesManager.updateParticles(ticker.deltaMS);
         this.game.lightManager.updateAmbientLighting(this.game.calendar, this.game.app.renderer);
+        this.handleGameOver();
     }
 
     public stop(): void {
@@ -148,6 +151,7 @@ export class MainScene implements IScene {
         this.game.collisionManager.unregisterAllHandlers();
         for (const food of this.pendingFood) this.game.releaseObj(food);
         this.pendingFood.clear();
+        this.game.tweenManager.clear();
         this.playerEffects?.scope.destroy();
         this.playerEffects = undefined;
 
@@ -167,9 +171,17 @@ export class MainScene implements IScene {
         this.sizeUnitsConverter = null;
 
         if (this.player) {
-            playerComposition.destroyPlayer(this.player, this.game.animationManager, this.game.collisionManager, this.game.eventManager);
+            playerComposition.destroyPlayer(this.player, this.game.animationManager, this.game.collisionManager, this.game.eventManager, this.game.audioManager);
             this.player = null;
         }
+    }
+
+    private handleGameOver(): void {
+        const playerDied = this.game.eventManager.pullEvent(MAIN_SCENE_INBOX, PLAYER_DIED_EVENT);
+        if (!playerDied && !this.store.getState().isGameOver) return;
+
+        if (!this.store.getState().isGameOver) this.store.setState((state) => { state.isGameOver = true; });
+        this.game.sceneManager?.pauseCurrentScene();
     }
 
     private initGrid(sizeUnitsConverterConfig: ISizeUnitsConverterConfig): void {

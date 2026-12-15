@@ -253,7 +253,7 @@ export class Game implements IGame {
             return;
         }
 
-        this.sceneManager = new SceneManager(app.ticker, this.tweenManager);
+        this.sceneManager = new SceneManager(app.ticker);
 
         this.particlesManager.init(config.particles?.effects);
 
@@ -455,11 +455,7 @@ export class Game implements IGame {
         return `${import.meta.env.BASE_URL}${cleanPath}`;
     }
 
-    async #loadAllAssets(
-        config: IGameConfig,
-        signal?: AbortSignal,
-        onProgress?: (progress: number) => void,
-    ): Promise<void> {
+    async #loadAllAssets(config: IGameConfig, signal?: AbortSignal, onProgress?: (progress: number) => void): Promise<void> {
         const assetDescriptors = this.#buildPixiAssetDescriptors(config);
         const pixiCount = assetDescriptors.length;
 
