@@ -11,6 +11,7 @@ import type {IEventManager} from "@/engine/events.ts";
 import {inventoryComposition} from "@/compositions/Inventory.composition.ts";
 import {itemEffectsComposition} from "@/compositions/ItemEffects.composition.ts";
 import type {ITweenManager} from "@/engine/TweenManager.ts";
+import type {IAudioManager} from "@/engine/Audio.ts";
 
 export const THROW_STACK_EVENT = 'ThrowStack';
 
@@ -46,10 +47,14 @@ export const dropItemsComposition = {
         const overlay = game.view.sceneGraph?.overlayLayer;
         const screen = game.app?.screen;
         if (!pickup?.enabled || !overlay || !screen) {
-            if (inventoryComposition.increaseItem(inventory, name, config)) game.releaseObj(food);
+            if (inventoryComposition.increaseItem(inventory, name, config)) {
+                if (config.audio?.itemPickup?.key) game.audioManager.play(config.audio.itemPickup.key);
+                game.releaseObj(food);
+            }
             return;
         }
 
+        if (config.audio?.itemPickup?.key) game.audioManager.play(config.audio.itemPickup.key);
         pendingFood.add(food);
         game.collisionManager.unregisterBody(food.body);
         const { display } = food;
@@ -63,17 +68,19 @@ export const dropItemsComposition = {
         const onArrival = (): void => {
             if (!pendingFood.delete(food)) return;
             inventoryComposition.increaseItem(inventory, name, config);
+            if (config.audio?.glitter?.key) game.audioManager.play(config.audio.glitter.key);
             game.releaseObj(food);
         };
         itemEffectsComposition.pickup(game.tweenManager, display, screen, pickup, onArrival);
     },
 
-    throwStack(inventory: IPlayerInventory, stackIndex: number, player: IPlayerInstance, poolManager: IPoolManager, collisionManager: ICollisionManager, sceneGraph: ISceneGraph, border: IBorder, config: IGameConfig, tweens?: ITweenManager): void {
+    throwStack(inventory: IPlayerInventory, stackIndex: number, player: IPlayerInstance, poolManager: IPoolManager, collisionManager: ICollisionManager, sceneGraph: ISceneGraph, border: IBorder, config: IGameConfig, tweens?: ITweenManager, audioManager?: IAudioManager): void {
         const inventoryItem = inventoryComposition.getItem(inventory, stackIndex);
         if (!inventoryItem) return;
 
         const { name, amount } = inventoryItem;
         inventoryComposition.throwStack(inventory, stackIndex);
+        if (audioManager && config.audio?.itemDrop?.key) audioManager.play(config.audio.itemDrop.key);
 
         const dropDistance = 100; // Расстояние перед игроком
         const scatterRadius = 30; // Сила разброса (хаотичность)
@@ -91,11 +98,11 @@ export const dropItemsComposition = {
         }
     },
 
-    throwStackIfEvent(inventory: IPlayerInventory, player: IPlayerInstance, eventManager: IEventManager<string>, inboxName: string, poolManager: IPoolManager, collisionManager: ICollisionManager, sceneGraph: ISceneGraph, border: IBorder, config: IGameConfig, tweens?: ITweenManager): boolean {
+    throwStackIfEvent(inventory: IPlayerInventory, player: IPlayerInstance, eventManager: IEventManager<string>, inboxName: string, poolManager: IPoolManager, collisionManager: ICollisionManager, sceneGraph: ISceneGraph, border: IBorder, config: IGameConfig, tweens?: ITweenManager, audioManager?: IAudioManager): boolean {
         const event = eventManager.pullEvent<ThrowStackEvent>(inboxName, THROW_STACK_EVENT);
         if (!event) return false;
 
-        this.throwStack(inventory, event.stackIndex, player, poolManager, collisionManager, sceneGraph, border, config, tweens);
+        this.throwStack(inventory, event.stackIndex, player, poolManager, collisionManager, sceneGraph, border, config, tweens, audioManager);
         return true;
     }
 };

@@ -17,8 +17,10 @@ import type {IColliderBody, ICollisionManager} from "@/engine/CollisionManager.t
 import { ObjectTypes } from '@/compositions/objectTypes'
 import { TileLayers } from '@/compositions/tileLayers'
 import { inventoryComposition } from '@/compositions/Inventory.composition.ts';
+import type { IAudioManager, IVoice } from '@/engine/Audio.ts';
 
 export const USE_ITEM_EVENT = 'UseItem';
+export const PLAYER_DIED_EVENT = 'PlayerDied';
 
 export interface UseItemEvent {
     name: string;
@@ -58,6 +60,7 @@ export interface IPlayerInstance {
     currentState: PlayerAnimationState | null
     armatureName: string
     activeCancels: Set<() => void>
+    audio: IVoice | null
 }
 
 const DRAGONBONES_DATA_NAME = 'Worker'
@@ -78,12 +81,6 @@ export const playerComposition = {
             }
         });
         return died || store.getState().isDead;
-    },
-
-    setGameOver(store: PlayerStore, value: boolean): void {
-        store.setState((state) => {
-            state.isGameOver = value
-        })
     },
 
     reset(store: PlayerStore): void {
@@ -125,6 +122,7 @@ export const playerComposition = {
             currentState: null,
             armatureName: ARMATURE_NAME,
             activeCancels: new Set<() => void>(),
+            audio: null,
         };
         player.body = collisionManager.createRectCollider(x, y, bodyWidth, bodyHeight, anchorX, anchorY, player);
         collisionManager.registerBody(player.body, ObjectTypes.player);
@@ -132,31 +130,18 @@ export const playerComposition = {
         return player;
     },
 
-    movePlayer(
-        player: IPlayerInstance,
-        eventManager: IEventManager,
-        camera: ICamera,
-        gridStore: IGridStore,
-        collisionManager: ICollisionManager,
-        deltaMS: number,
-    ): void {
-        if (player.currentState === 'die') return
+    movePlayer(player: IPlayerInstance, eventManager: IEventManager, camera: ICamera, gridStore: IGridStore, collisionManager: ICollisionManager, audioManager: IAudioManager, config: IGameConfig, deltaMS: number): void {
+        if (player.currentState === 'die') return;
 
-        calculatePlayerVelocityByKeyboard(player, eventManager)
-        calculateNormalizedPlayerVelocityByMouse(player, eventManager, camera)
-        player.velocity.scaleBy(player.speed * (deltaMS / 1000))
-        adjustPlayerVelocityByTiles(player, gridStore, collisionManager)
-        applyPlayerMovement(player, collisionManager)
+        calculatePlayerVelocityByKeyboard(player, eventManager);
+        calculateNormalizedPlayerVelocityByMouse(player, eventManager, camera);
+        player.velocity.scaleBy(player.speed * (deltaMS / 1000));
+        adjustPlayerVelocityByTiles(player, gridStore, collisionManager);
+        applyPlayerMovement(player, collisionManager);
+        playMoveSounds(player, audioManager, config);
     },
 
-    updatePlayerPosition(
-        player: IPlayerInstance,
-        x: number,
-        y: number,
-        sceneGraph: ISceneGraph,
-        border: IBorder,
-        collisionManager: ICollisionManager,
-    ): void {
+    updatePlayerPosition(player: IPlayerInstance, x: number, y: number, sceneGraph: ISceneGraph, border: IBorder, collisionManager: ICollisionManager): void {
         player.x = x
         player.y = y
         collisionManager.setPosition(player.body, x, y)
@@ -172,13 +157,7 @@ export const playerComposition = {
         return config
     },
 
-    updatePlayerView(
-        player: IPlayerInstance,
-        border: IBorder,
-        sceneGraph: ISceneGraph,
-        animationManager: IAnimationManager,
-        lightManager: ILightManager,
-    ): void {
+    updatePlayerView(player: IPlayerInstance, border: IBorder, sceneGraph: ISceneGraph, animationManager: IAnimationManager, lightManager: ILightManager): void {
         sceneGraph.setObjSpritePosition(player.display, player.x, player.y, border)
         lightManager.setLightPointPosition(player.lightPoint, player.x, player.y, border)
 
@@ -200,11 +179,7 @@ export const playerComposition = {
         }
     },
 
-    setAnimationState(
-        player: IPlayerInstance,
-        animationManager: IAnimationManager,
-        nextState: PlayerAnimationState,
-    ): void {
+    setAnimationState(player: IPlayerInstance, animationManager: IAnimationManager, nextState: PlayerAnimationState): void {
         if (player.currentState === nextState) {
             return
         }
@@ -220,12 +195,7 @@ export const playerComposition = {
         }
     },
 
-    playAnimationOnce(
-        player: IPlayerInstance,
-        animationManager: IAnimationManager,
-        nextState: PlayerAnimationState,
-        onComplete?: () => void,
-    ): () => void {
+    playAnimationOnce(player: IPlayerInstance, animationManager: IAnimationManager, nextState: PlayerAnimationState, onComplete?: () => void): () => void {
         const config = this.getPlayerAnimationConfig(nextState)
         if (!config) {
             return () => {}
@@ -241,10 +211,7 @@ export const playerComposition = {
         return cancelFn
     },
 
-    isPointerOverPlayer(
-        player: IPlayerInstance,
-        event: PointerTapEvent,
-    ): boolean {
+    isPointerOverPlayer(player: IPlayerInstance, event: PointerTapEvent): boolean {
         const localPoint = player.display.toLocal(event.global)
         if (player.display.hitArea) {
             return player.display.hitArea.contains(localPoint.x, localPoint.y)
@@ -252,15 +219,7 @@ export const playerComposition = {
         return player.display.getLocalBounds().containsPoint(localPoint.x, localPoint.y)
     },
 
-    burnCalories(
-        player: IPlayerInstance,
-        config: IGameConfig,
-        deltaMS: number,
-        animationManager: IAnimationManager,
-        store: PlayerStore,
-        coordinateSpace: Container,
-        effects?: IPlayerParticleEffects,
-    ): void {
+    burnCalories(player: IPlayerInstance, config: IGameConfig, deltaMS: number, animationManager: IAnimationManager, eventManager: IEventManager<string>, audioManager: IAudioManager, store: PlayerStore, coordinateSpace: Container, effects?: IPlayerParticleEffects): void {
         const currentStore = store.getState();
         if (currentStore.isDead || currentStore.isGameOver) return;
 
@@ -268,7 +227,12 @@ export const playerComposition = {
         if (player.currentCalories > 0) return;
 
         store.setState((state) => { state.isDead = true; });
-        this.playAnimationOnce(player, animationManager, 'die', () => { this.setGameOver(store, true); });
+        if (player.audio) {
+            audioManager.stopWithFade(player.audio, 100);
+            player.audio = null;
+        }
+        if (config.audio?.explosion?.key) audioManager.play(config.audio.explosion.key);
+        this.playAnimationOnce(player, animationManager, 'die', () => { eventManager.pushEvent(PLAYER_DIED_EVENT, true); });
 
         if (effects?.explosion) {
             const center = coordinateSpace.toLocal({ x: PLAYER_HIT_AREA.x + PLAYER_HIT_AREA.width / 2, y: PLAYER_HIT_AREA.y + PLAYER_HIT_AREA.height / 2 }, player.display);
@@ -276,7 +240,7 @@ export const playerComposition = {
         }
     },
 
-    eat(player: IPlayerInstance, eventManager: IEventManager<string>, config: IGameConfig): void {
+    eat(player: IPlayerInstance, eventManager: IEventManager<string>, audioManager: IAudioManager, config: IGameConfig): void {
         const event = eventManager.pullEvent<UseItemEvent>(PLAYER_INBOX, USE_ITEM_EVENT);
         if (!event || player.currentState === 'die') return;
 
@@ -285,16 +249,16 @@ export const playerComposition = {
         const wasRemoved = inventoryComposition.decreaseItem(player.inventory, event.name);
         if (!wasRemoved) return;
 
+        if (config.audio?.eat?.key) audioManager.play(config.audio.eat.key);
         player.currentCalories = Math.min(config.player.calories.maxCalories, player.currentCalories + calories);
     },
 
-    destroyPlayer(
-        player: IPlayerInstance,
-        animationManager: IAnimationManager,
-        collisionManager: ICollisionManager,
-        eventManager: IEventManager,
-    ): void {
-        eventManager.unregisterInbox(PLAYER_INBOX)
+    destroyPlayer(player: IPlayerInstance, animationManager: IAnimationManager, collisionManager: ICollisionManager, eventManager: IEventManager, audioManager: IAudioManager): void {
+        eventManager.unregisterInbox(PLAYER_INBOX);
+        if (player.audio) {
+            audioManager.stop(player.audio);
+            player.audio = null;
+        }
         player.lightPoint.destroy()
         for (const cancel of player.activeCancels) {
             cancel()
@@ -307,10 +271,7 @@ export const playerComposition = {
     },
 }
 
-function calculatePlayerVelocityByKeyboard(
-    player: IPlayerInstance,
-    eventManager: IEventManager
-): void {
+function calculatePlayerVelocityByKeyboard(player: IPlayerInstance, eventManager: IEventManager): void {
     player.velocity.x =
         Number(eventManager.hasEvent(PLAYER_INBOX, InputEvents.KeyD)) -
         Number(eventManager.hasEvent(PLAYER_INBOX, InputEvents.KeyA))
@@ -323,11 +284,7 @@ function calculatePlayerVelocityByKeyboard(
     }
 }
 
-function calculateNormalizedPlayerVelocityByMouse(
-    player: IPlayerInstance,
-    eventManager: IEventManager,
-    camera: ICamera,
-): void {
+function calculateNormalizedPlayerVelocityByMouse(player: IPlayerInstance, eventManager: IEventManager, camera: ICamera): void {
     const pointer = eventManager.pullEvent<PointerInputEvent>(PLAYER_INBOX, InputEvents.PointerHold)
     if (!pointer) return
 
@@ -343,11 +300,7 @@ function calculateNormalizedPlayerVelocityByMouse(
     if (distance > stopDistance) player.velocity.set(distanceX / distance, distanceY / distance)
 }
 
-function adjustPlayerVelocityByTiles(
-    player: IPlayerInstance,
-    gridStore: IGridStore,
-    collisionManager: ICollisionManager,
-): void {
+function adjustPlayerVelocityByTiles(player: IPlayerInstance, gridStore: IGridStore, collisionManager: ICollisionManager): void {
     if (player.velocity.isZero()) return
 
     const halfWidth = collisionManager.getWidth(player.body) / 2
@@ -359,13 +312,18 @@ function adjustPlayerVelocityByTiles(
     if (leftFootWall || rightFootWall) player.velocity.set(0, 0)
 }
 
-function applyPlayerMovement(
-    player: IPlayerInstance,
-    collisionManager: ICollisionManager,
-): void {
+function applyPlayerMovement(player: IPlayerInstance, collisionManager: ICollisionManager): void {
     if (player.velocity.isZero()) return
 
     player.x += player.velocity.x
     player.y += player.velocity.y
     collisionManager.setPosition(player.body, player.x, player.y)
+}
+
+function playMoveSounds(player: IPlayerInstance, audioManager: IAudioManager, config: IGameConfig): void {
+    const targetKey = player.velocity.isZero() ? config.audio?.idle?.key : config.audio?.move?.key;
+    if (player.audio?.key === targetKey) return;
+
+    audioManager.stop(player.audio);
+    player.audio = targetKey ? (audioManager.play(targetKey) ?? null) : null;
 }
