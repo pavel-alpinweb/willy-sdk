@@ -41,7 +41,11 @@ export interface ThrowStackPayload {
     clientY: number
 }
 
+export type InventoryDragAction = 'eat' | 'use' | 'cook';
+
 export interface InventoryProps {
+    /** Определяет действие по координатам указателя за пределами панели. Без цели стек выбрасывается. */
+    resolveDragAction?: (payload: ThrowStackPayload) => InventoryDragAction | null;
     /**
      * Массив предметов в инвентаре игрока.
      */
@@ -69,6 +73,7 @@ interface DragState {
     currentX: number
     currentY: number
     isOutside: boolean
+    action?: InventoryDragAction | null;
     pointerId?: number
 }
 
@@ -122,13 +127,8 @@ function useInventoryEffects(items: InventoryItem[]) {
     return slotsRef;
 }
 
-export const InventoryComponent: FC<InventoryProps> = ({
-                                                  items = [],
-                                                  onThrowStack,
-                                                  onUseItem,
-                                                  className = '',
-                                              }) => {
-    const { i18n } = useTranslation()
+export const InventoryComponent: FC<InventoryProps> = ({ items = [], onThrowStack, onUseItem, resolveDragAction, className = '' }) => {
+    const { i18n, t } = useTranslation();
     const currentLang = i18n.language?.startsWith('ru') ? 'ru' : 'en'
 
     const rootRef = useRef<HTMLDivElement>(null)
@@ -251,13 +251,17 @@ export const InventoryComponent: FC<InventoryProps> = ({
         const distance = Math.hypot(dx, dy)
         const isDragging = dragState.isDragging || distance > DRAG_THRESHOLD_PX
 
-        if (isDragging) {
+        if (isDragging && dragState.item) {
+            const { clientX, clientY } = event;
+            const isOutside = checkIsOutside(clientX, clientY);
+            const action = isOutside ? resolveDragAction?.({ stackIndex: dragState.stackIndex, item: dragState.item, clientX, clientY }) : null;
             setDragState((prev) => ({
                 ...prev,
                 isDragging: true,
                 currentX: event.clientX,
                 currentY: event.clientY,
-                isOutside: checkIsOutside(event.clientX, event.clientY),
+                isOutside,
+                action,
             }))
         }
     }
@@ -285,12 +289,9 @@ export const InventoryComponent: FC<InventoryProps> = ({
         resetDragState()
 
         if (wasDragging && droppedOutside && thrownIndex !== null && activeItem) {
-            onThrowStack?.({
-                stackIndex: thrownIndex,
-                item: activeItem,
-                clientX: dropX,
-                clientY: dropY,
-            })
+            const payload = { stackIndex: thrownIndex, item: activeItem, clientX: dropX, clientY: dropY };
+            if (resolveDragAction?.(payload)) onUseItem?.(activeItem);
+            else onThrowStack?.(payload);
         } else if (!wasDragging && activeItem) {
             onUseItem?.(activeItem)
         }
@@ -330,8 +331,7 @@ export const InventoryComponent: FC<InventoryProps> = ({
         return null
     }
 
-    const dropBadgeText = currentLang === 'ru' ? '✕ Бросить' : '✕ Drop'
-    const dragOutsideBadgeText = currentLang === 'ru' ? 'Перетащите наружу' : 'Drag outside'
+    const badgeText = dragState.action ? t(`inventory_${dragState.action}`) : dragState.isOutside ? `✕ ${t('inventory_drop')}` : t('inventory_drag_outside');
 
     const rootClasses = [
         'willy-inventory',
@@ -428,7 +428,7 @@ export const InventoryComponent: FC<InventoryProps> = ({
                 createPortal(
                     <div
                         className={`willy-inventory__drag-avatar ${
-                            dragState.isOutside ? 'willy-inventory__drag-avatar--outside' : ''
+                            dragState.action ? 'willy-inventory__drag-avatar--use' : dragState.isOutside ? 'willy-inventory__drag-avatar--outside' : ''
                         }`}
                         style={{
                             left: `${dragState.currentX}px`,
@@ -438,7 +438,7 @@ export const InventoryComponent: FC<InventoryProps> = ({
                         {renderItemIcon(dragState.item.name)}
                         <span className="willy-inventory__drag-amount">{dragState.item.amount}</span>
                         <span className="willy-inventory__drag-badge">
-                            {dragState.isOutside ? dropBadgeText : dragOutsideBadgeText}
+                            {badgeText}
                         </span>
                     </div>,
                     document.body,

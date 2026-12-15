@@ -286,6 +286,10 @@
     }
   }
 
+  &--use {
+    background-color: var(--willy-color-success);
+  }
+
   &--outside {
     background-color: var(--willy-color-danger);
     transform: translate(-50%, -50%) rotate(-6deg) scale(1.15);
