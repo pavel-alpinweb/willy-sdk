@@ -24,7 +24,7 @@ import { AnimationManager, type IAnimationManager } from '@/engine/AnimationMana
 import { TweenManager, type ITweenManager } from '@/engine/TweenManager.ts';
 import type { ItemEffectsConfig } from '@/compositions/ItemEffects.composition.ts';
 import { ParticlesManager, type IParticlesManager, type ParticleEffectsConfig } from '@/engine/ParticlesManager.ts';
-import { Camera, type ICamera, type ICameraConfig } from '@/engine/Camera.ts';
+import { AnimatedCamera, Camera, type IAnimatedCamera, type ICameraConfig } from '@/engine/Camera.ts';
 import { EventManager, InputEvents, type IEventManager, type PointerInputEvent } from '@/engine/events.ts';
 import { Calendar, type ICalendar, type ICalendarConfig } from '@/engine/Calendar.ts';
 import type { IBorder } from '@/engine/Border.ts';
@@ -137,16 +137,19 @@ export interface IGame {
     readonly tweenManager: ITweenManager;
     readonly particlesManager: IParticlesManager;
     readonly particles3DManager: IParticles3DManager | null;
-    readonly camera: ICamera | null;
+    readonly camera: IAnimatedCamera | null;
     readonly calendar: ICalendar | null;
     readonly eventManager: IEventManager<string>;
     readonly view: IGameView;
 
     init(options: GameInitOptions): Promise<void>;
     resize(width: number, height: number): void;
+    pause(): void;
+    resume(): void;
+    stop(): void;
     reset(): void;
     destroy(): void;
-    updateCamera(border: IBorder, globalPixelX: number, globalPixelY: number): void;
+    updateCamera(border: IBorder, deltaMS?: number): void;
     debugDrawAllPhysicsBodies(border: IBorder): void;
     releaseObj(obj: IReleasableGameObject): void;
 }
@@ -167,7 +170,7 @@ export class Game implements IGame {
     public readonly tweenManager: ITweenManager;
     public readonly particlesManager: IParticlesManager;
     public particles3DManager: IParticles3DManager | null = null;
-    public camera: ICamera | null = null;
+    public camera: IAnimatedCamera | null = null;
     public calendar: ICalendar | null = null;
     public readonly eventManager: IEventManager<string>;
     public readonly view: IGameView;
@@ -270,7 +273,8 @@ export class Game implements IGame {
         }
 
         if (config.camera) {
-            this.camera = new Camera(initialWidth, initialHeight, config.camera);
+            const baseCamera = new Camera(initialWidth, initialHeight, config.camera);
+            this.camera = new AnimatedCamera(baseCamera, this.tweenManager, config.camera);
             this.eventManager.registerInbox('Camera', 'scaleWorld');
         }
 
@@ -309,13 +313,28 @@ export class Game implements IGame {
         }
     }
 
+    public pause(): void {
+        this.sceneManager?.pauseCurrentScene();
+        this.audioManager.pauseAll();
+    }
+
+    public resume(): void {
+        this.audioManager.resumeAll();
+        this.sceneManager?.resumeCurrentScene();
+    }
+
+    public stop(): void {
+        this.sceneManager?.stopCurrentScene();
+        this.audioManager.stopAll();
+    }
+
     public reset(): void {
         if (!this.#initialized || this.#destroyed) return;
 
         this.#heldPointerPosition = null;
-        this.sceneManager?.stopCurrentScene();
+        this.stop();
+        this.camera?.resetEffects();
         this.tweenManager.clear();
-        this.audioManager.stopAll();
         this.animationManager.destroy();
         this.particlesManager.destroy();
         this.particlesManager.init(this.config?.particles?.effects);
@@ -336,7 +355,8 @@ export class Game implements IGame {
         this.eventManager.clearAll();
 
         if (this.config?.camera && this.app?.renderer) {
-            this.camera = new Camera(this.app.renderer.width, this.app.renderer.height, this.config.camera);
+            const baseCamera = new Camera(this.app.renderer.width, this.app.renderer.height, this.config.camera);
+            this.camera = new AnimatedCamera(baseCamera, this.tweenManager, this.config.camera);
             this.eventManager.registerInbox('Camera', 'scaleWorld');
         }
     }
@@ -362,6 +382,7 @@ export class Game implements IGame {
         this.scene3DManager?.destroy();
         this.scene3DManager = null;
 
+        this.camera?.resetEffects();
         this.tweenManager.destroy();
         this.animationManager.destroy();
         this.particlesManager.destroy();
@@ -384,15 +405,13 @@ export class Game implements IGame {
         this.view.debugPhysicsGraphics = null;
     }
 
-    public updateCamera(border: IBorder, globalPixelX: number, globalPixelY: number): void {
-        if (!this.camera || !this.view.sceneGraph || !this.lightManager) {
-            throw new Error('Game is not initialized.');
-        }
+    public updateCamera(border: IBorder, deltaMS: number = 0): void {
+        if (!this.camera || !this.view.sceneGraph || !this.lightManager) throw new Error('Game is not initialized.');
 
         const scaleEvent = this.eventManager.pullEvent<FederatedWheelEvent>('Camera', 'scaleWorld');
         if (scaleEvent) this.camera.scaleBy(scaleEvent.deltaY > 0 ? -0.1 : 0.1);
 
-        this.camera.followIfOutOfDeadZone(globalPixelX, globalPixelY);
+        this.camera.update(deltaMS);
         this.view.sceneGraph.applyCameraTransform(this.camera, border);
         this.lightManager.updateLightPointContainerTransform(this.camera, border);
     }

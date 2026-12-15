@@ -7,7 +7,7 @@ import type { IEventManager, PointerInputEvent, PointerTapEvent } from '@/engine
 import { InputEvents } from '@/engine/events'
 import type { ISceneGraph } from '@/engine/SceneGraph'
 import type { IBorder } from '@/engine/Border'
-import type { ICamera } from '@/engine/Camera'
+import type { IAnimatedCamera, ICamera } from '@/engine/Camera';
 import type { IGridStore } from '@/engine/GridStore'
 import type { IGameConfig } from '@/engine/Game.ts';
 import gameplay from '@/configs/gameplay.json'
@@ -66,7 +66,8 @@ export interface IPlayerInstance {
 const DRAGONBONES_DATA_NAME = 'Worker'
 const ARMATURE_NAME = 'Armature'
 const PLAYER_HIT_AREA = new Rectangle(-70, -370, 240, 370)
-const PLAYER_INBOX = 'Player'
+const PLAYER_INBOX = 'Player';
+const OUT_OF_MAP_ZOOM_ZONE_ID = 'playerOutOfMap';
 
 export const playerComposition = {
     takeDamage(store: PlayerStore): boolean {
@@ -139,6 +140,17 @@ export const playerComposition = {
         adjustPlayerVelocityByTiles(player, gridStore, collisionManager);
         applyPlayerMovement(player, collisionManager);
         playMoveSounds(player, audioManager, config);
+    },
+
+    checkPlayerOnTileMap(player: IPlayerInstance, gridStore: IGridStore, camera: IAnimatedCamera, config: IGameConfig): boolean {
+        const isOnTileMap = Boolean(gridStore.getTileByPixel(player.x, player.y, TileLayers.ground));
+        const outOfMapZoom = config.camera?.outOfMapZoom;
+        if (!outOfMapZoom) return isOnTileMap;
+
+        const options = { durationSec: outOfMapZoom.durationSec, ease: outOfMapZoom.ease };
+        if (!isOnTileMap) camera.enterZoomZone(OUT_OF_MAP_ZOOM_ZONE_ID, outOfMapZoom.scale, options);
+        else camera.leaveZoomZone(OUT_OF_MAP_ZOOM_ZONE_ID, options);
+        return isOnTileMap;
     },
 
     updatePlayerPosition(player: IPlayerInstance, x: number, y: number, sceneGraph: ISceneGraph, border: IBorder, collisionManager: ICollisionManager): void {
@@ -219,11 +231,15 @@ export const playerComposition = {
         return player.display.getLocalBounds().containsPoint(localPoint.x, localPoint.y)
     },
 
-    burnCalories(player: IPlayerInstance, config: IGameConfig, deltaMS: number, animationManager: IAnimationManager, eventManager: IEventManager<string>, audioManager: IAudioManager, store: PlayerStore, coordinateSpace: Container, effects?: IPlayerParticleEffects): void {
+    burnCalories(player: IPlayerInstance, config: IGameConfig, deltaMS: number, animationManager: IAnimationManager, eventManager: IEventManager<string>, audioManager: IAudioManager, camera: IAnimatedCamera, store: PlayerStore, coordinateSpace: Container, effects?: IPlayerParticleEffects): void {
         const currentStore = store.getState();
         if (currentStore.isDead || currentStore.isGameOver) return;
 
+        const prevCalories = Math.ceil(player.currentCalories);
         player.currentCalories = Math.max(0, player.currentCalories - config.player.calories.calorieBurnRateInSec * (deltaMS / 1000));
+        const nextCalories = Math.ceil(player.currentCalories);
+        const lowCaloriesShake = config.camera?.lowCaloriesShake;
+        if (lowCaloriesShake && prevCalories <= lowCaloriesShake.threshold && nextCalories < prevCalories) camera.shake(lowCaloriesShake);
         if (player.currentCalories > 0) return;
 
         store.setState((state) => { state.isDead = true; });

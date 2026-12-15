@@ -87,9 +87,30 @@
     "deadZoneRightIndent": 0.4,
     "deadZoneTopIndent": 0.4,
     "deadZoneBottomIndent": 0.4,
-    "minScale": 1,
+    "minScale": 0.5,
     "maxScale": 1.5,
-    "defaultScale": 1
+    "defaultScale": 1,
+    "followStiffness": 18,
+    "followDamping": 4.5,
+    "defaultZoomDurationSec": 1,
+    "defaultZoomEase": "power2.out",
+    "defaultShakeEase": "power2.out",
+    "deathShake": {
+      "amplitude": 18,
+      "durationSec": 0.5,
+      "ease": "power2.out"
+    },
+    "lowCaloriesShake": {
+      "threshold": 3,
+      "amplitude": 10,
+      "durationSec": 0.3,
+      "ease": "power2.out"
+    },
+    "outOfMapZoom": {
+      "scale": 0.7,
+      "durationSec": 0.6,
+      "ease": "power2.out"
+    }
   },
   "time": {
     "hourInSec": 6,
