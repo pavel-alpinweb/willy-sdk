@@ -128,8 +128,16 @@ export function GameScreen() {
                     />
                 </UiAnchor>
 
-                <UiAnchor anchor="top-right" offsetX={16} offsetY={16} interactive={false}>
+                <UiAnchor anchor="top-right" offsetX={16} offsetY={16} className="game-screen__controls">
                     <DaylightWidget store={daylightStore} />
+                    {isReady && !error && !isGameOver && (
+                        <button type="button" className="game-screen__pause" aria-label={t('pause_title')} aria-haspopup="dialog" onClick={handlePause}>
+                            <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                                <rect x="5" y="3" width="5" height="18" rx="1" />
+                                <rect x="14" y="3" width="5" height="18" rx="1" />
+                            </svg>
+                        </button>
+                    )}
                 </UiAnchor>
 
                 <UiAnchor anchor="bottom-center" offsetY={16}>

@@ -1,7 +1,29 @@
 {
   "name": "willy-sdk",
-  "private": true,
-  "version": "0.0.0",
+  "private": false,
+  "version": "1.0.0",
+  "description": "An HTML5 game development kit with a modular PixiJS engine, React UI components and a playable TypeScript example.",
+  "homepage": "https://alpinweb.itch.io/willy-sdk",
+  "license": "MIT",
+  "author": "Pavel Bezdornov (https://alpinweb.com)",
+  "contributors": [
+    "Mark Bezdornov (https://www.linkedin.com/in/mark-bezdornov-50482b226/)"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pavel-alpinweb/willy-sdk.git"
+  },
+  "bugs": {
+    "url": "https://github.com/pavel-alpinweb/willy-sdk/issues"
+  },
+  "keywords": [
+    "html5-games",
+    "game-development",
+    "pixijs",
+    "react",
+    "typescript",
+    "itch-io"
+  ],
   "type": "module",
   "scripts": {
     "dev": "vite --host",

@@ -1,4 +1,6 @@
 @use '../styles/tokens' as t;
+@use '../styles/mixins' as m;
+@use '../styles/breakpoints' as bp;
 
 .game-screen {
     position: relative;
@@ -6,6 +8,51 @@
     height: 100%;
     overflow: hidden;
     background-color: var(--willy-color-bg);
+
+    &__controls {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: var(--willy-space-3);
+        pointer-events: none;
+
+        @include bp.breakpoint('small') {
+            flex-direction: row;
+        }
+    }
+
+    &__pause {
+        display: grid;
+        place-items: center;
+        width: var(--willy-control-height-md);
+        height: var(--willy-control-height-md);
+        padding: 0;
+        border: none;
+        border-radius: var(--willy-radius-md);
+        background-color: var(--willy-color-primary);
+        color: var(--willy-color-text-on-primary);
+        pointer-events: auto;
+        touch-action: manipulation;
+        cursor: pointer;
+
+        @include m.mechanical-depth(t.$depth-mechanical, var(--willy-color-surface-inset), t.$depth-mechanical-pressed);
+        @include m.accessible-focus(var(--willy-color-focus), 2px);
+
+        svg {
+            width: t.$icon-md;
+            height: t.$icon-md;
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+            &:hover {
+                background-color: var(--willy-color-primary-hover);
+            }
+        }
+
+        &:active {
+            background-color: var(--willy-color-primary-pressed);
+        }
+    }
 
     &__canvas {
         position: absolute;
