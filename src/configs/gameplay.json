@@ -83,21 +83,21 @@
     }
   },
   "camera": {
-    "deadZoneLeftIndent": 0.4,
-    "deadZoneRightIndent": 0.4,
-    "deadZoneTopIndent": 0.4,
-    "deadZoneBottomIndent": 0.4,
-    "minScale": 0.5,
-    "maxScale": 1.5,
-    "defaultScale": 1,
+    "deadZoneLeftIndent": 0.5,
+    "deadZoneRightIndent": 0.5,
+    "deadZoneTopIndent": 0.5,
+    "deadZoneBottomIndent": 0.5,
+    "minScale": 0.2,
+    "maxScale": 1,
+    "defaultScale": 0.5,
     "followStiffness": 18,
-    "followDamping": 4.5,
+    "followDamping": 5.5,
     "defaultZoomDurationSec": 1,
     "defaultZoomEase": "power2.out",
     "defaultShakeEase": "power2.out",
     "deathShake": {
-      "amplitude": 18,
-      "durationSec": 0.5,
+      "amplitude": 20,
+      "durationSec": 1,
       "ease": "power2.out"
     },
     "lowCaloriesShake": {
@@ -107,8 +107,8 @@
       "ease": "power2.out"
     },
     "outOfMapZoom": {
-      "scale": 0.7,
-      "durationSec": 0.6,
+      "scale": 0.3,
+      "durationSec": 1.2,
       "ease": "power2.out"
     }
   },
@@ -353,7 +353,7 @@
   "player": {
     "armature": "worker",
     "scale": 0.8,
-    "speed": 260,
+    "speed": 400,
     "bodyWidth": 100,
     "bodyHeight": 50,
     "anchorX": 0.5,
