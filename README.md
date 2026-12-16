@@ -1,60 +1,63 @@
-
 # Willy SDK
 
-Willy SDK is a modern, modular starter toolkit designed for building browser-based HTML5 games for platforms like itch.io, Yandex Games, and Playgama.
+Build HTML5 browser games with TypeScript, PixiJS and React. Start with the included game, then customize its scenes, robot, inventory and interface.
 
-It combines a high-performance 2D rendering pipeline with reactive UI screens, skeletal animation runtime support, and isolated in-memory routing.
+[Willy SDK on itch.io](https://alpinweb.itch.io/willy-sdk) | [Source on GitHub](https://github.com/pavel-alpinweb/willy-sdk)
 
----
+## Quick start
 
-## Tech Stack
+Use Node.js 22.13+ from the 22.x line or Node.js 24 LTS, with npm. Extract the source ZIP and open a terminal in the folder containing `package.json`, or clone the repository first.
 
-- **Renderer:** [PixiJS 8](https://pixijs.com/) (WebGL 2D rendering engine)
-- **Skeletal Animations:** [pixi-dragonbones-runtime](https://github.com/h1ve2/pixi-dragonbones-runtime) (DragonBones 5.5+ runtime for PixiJS v8)
-- **UI & Screens:** [React 19](https://react.dev/) + [TypeScript](https://www.typescriptlang.org/)
-- **State Management:** [Zustand](https://github.com/pmndrs/zustand) (Vanilla) + [Immer](https://immerjs.github.io/immer/) (logic decoupled from React)
-- **Navigation:** [React Router](https://reactrouter.com/) using `MemoryRouter` (URL and hash isolation for iframe hosting)
-- **Localization:** [i18next](https://www.i18next.com/) + [react-i18next](https://react.i18next.com/)
-- **Styles:** [SCSS](https://sass-lang.com/) with BEM methodology
-- **Build Tool:** [Vite](https://vite.dev/)
+```sh
+git clone https://github.com/pavel-alpinweb/willy-sdk.git
+cd willy-sdk
+```
 
----
+Install dependencies and start the game.
 
-## Project Structure
+```sh
+npm ci
+npm run dev
+```
 
-- `src/`
-    - `assets/` — Processed asset files
-    - `compositions/` — Game logic and entities (`Player.composition.ts`)
-    - `configs/` — Game configurations and dictionaries (`localization.json`)
-    - `localization/` — i18next instance and dictionary parsers (`i18n.ts`)
-    - `router/` — Declarative `MemoryRouter` and route constants
-    - `screens/` — React game screens (`MainMenu`, `Game`) and co-located SCSS
-    - `static/` — Static public assets (`animations/worker/*`, icons, favicons)
-    - `store/` — Reactive Vanilla Zustand stores (`player.store.ts`)
-    - `utils/` — Helper utilities (localization helpers, etc.)
-    - `App.tsx` — Root application component and router entry point
-    - `index.scss` — Global reset, layout, and base styles
-    - `main.tsx` — Application entry point
-- `index.html` — HTML shell
-- `package.json` — Project dependencies and scripts
-- `tsconfig.json` — TypeScript configuration
-- `vite.config.ts` — Vite configuration (`base: './'`, `publicDir: 'src/static'`)
+Open the URL printed by Vite (usually [localhost:5173](http://localhost:5173)). For a first change, edit `player.speed` in [gameplay.json](src/configs/gameplay.json), reload the game and try moving the robot.
 
----
+## Commands
 
-## Available Scripts
+| Command | Purpose |
+| --- | --- |
+| `npm run dev` | Start the Vite development server |
+| `npm run build` | Check TypeScript and build the game in `dist/` |
+| `npm run preview` | Serve the latest production build locally |
+| `npm run storybook` | Explore UI components and design tokens at [localhost:6006](http://localhost:6006) |
+| `npm run build-storybook` | Export Storybook to `storybook-static/` |
+| `npm run lint` | Check the code with ESLint |
 
-In the project directory, you can run:
+## SDK modules
 
-### `npm run dev`
-Runs the development server with Hot Module Replacement (HMR).
-Open the printed local URL (e.g., `http://localhost:5173`) in your browser.
+| Source | What you can change |
+| --- | --- |
+| [Engine](src/engine) | Game loop, camera, collisions, lighting, particles, audio and Tiled maps |
+| [Scenes](src/scenes) and [compositions](src/compositions) | Menu, world, player, item drops and inventory behavior |
+| [Screens](src/screens), [UI components](src/ui-components) and [styles](src/styles) | React screens, HUD, dialogs and SCSS theme |
+| [Stores](src/store) | Player, inventory and daylight state shared with the UI |
+| [Configs](src/configs) and [assets](src/static) | Gameplay settings, English and Russian text, models, sounds and maps |
 
-### `npm run build`
-Type-checks with TypeScript (`tsc -b`) and bundles the application for production using Vite into the `dist/` directory with relative paths.
+## Tech stack
 
-### `npm run preview`
-Locally previews the production build generated in `dist/`.
+- **Game** - PixiJS, @pixi/3d, Matter.js, DragonBones, GSAP and Howler.js
+- **Interface** - React, React Router, Zustand, Immer, i18next and Sass
+- **Tooling** - TypeScript, Vite, Storybook, ESLint, Vitest and Playwright
 
-### `npm run lint`
-Runs ESLint across the codebase to ensure code quality and style standards.
+## Build for itch.io
+
+Run `npm run build`, then check the game with `npm run preview`. Zip the contents of `dist/` with `index.html` at the archive root.
+
+## License
+
+The SDK source code is available under the [MIT License](LICENSE). The floating island model and robot design are CC0. See [asset licenses](ASSETS_LICENSE.md) and [third-party notices](THIRD_PARTY_NOTICES.md) before redistributing the demo.
+
+## Authors
+
+- [Pavel Bezdornov](https://alpinweb.com)
+- [Mark Bezdornov](https://www.linkedin.com/in/mark-bezdornov-50482b226/)
